@@ -1,0 +1,20 @@
+{
+  "name": "รายรับรายจ่าย",
+  "short_name": "รายรับรายจ่าย",
+  "description": "บันทึกรายรับรายจ่ายและวางแผนการใช้เงินรายวัน รายปี",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "เพิ่มรายการ", "short_name": "เพิ่ม", "url": "./#add", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "ดูสรุปรายปี", "short_name": "รายปี", "url": "./#year"}
+  ]
+}
