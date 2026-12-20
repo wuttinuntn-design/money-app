@@ -577,7 +577,7 @@ function drawChart(id){
   const pw=W-L-R,ph=H-T-B;
   let mx=0,mn=0;for(const s of o.series)for(const v of s.vals){if(v!=null&&v>mx)mx=v;if(v!=null&&v<mn)mn=v}
   if(o.refLine>mx)mx=o.refLine;
-  const top=niceMax(mx||1),bot=mn<0?-niceMax(-mn):0;
+  const top=niceMax(Math.max(mx,100)),bot=mn<0?-niceMax(-mn):0;
   const step=o.bars?pw/o.n:pw/Math.max(1,o.n-1);
   const X=i=>o.bars?L+step*(i+.5):L+step*i,Y=v=>T+ph*(1-(v-bot)/(top-bot));
   box._g={x0:o.bars?L+step/2:L,step,X,Y};
