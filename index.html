@@ -269,7 +269,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
 
     <p class="sl pwa-only" style="margin-top:28px">ซิงก์กับ Google Sheets</p>
     <div class="form pwa-only">
-      <div class="fr wide"><label for="c-url">ลิงก์ Apps Script</label><input type="url" id="c-url" placeholder="https://script.google.com/…/exec" autocomplete="off"></div>
+      <div class="fr wide"><label for="c-url">ลิงก์ Apps Script</label><input type="url" id="c-url" placeholder="https://script.google.com/…/exec" autocomplete="off"><button class="btn" id="c-paste" type="button" style="flex:none">วาง</button></div>
       <div class="fr wide"><label for="c-key">รหัสลับ</label><input type="password" id="c-key" placeholder="รหัสที่ตั้งในสคริปต์" autocomplete="off"></div>
     </div>
     <div class="pwa-only" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" id="c-connect" style="flex:1">เชื่อมต่อ</button><button class="btn" id="c-sync">ซิงก์ตอนนี้</button><button class="btn dan" id="c-off">ยกเลิก</button></div>
@@ -911,6 +911,7 @@ $("c-connect").addEventListener("click",async()=>{
   const ok=await pull(true);
   if(ok)toast("เชื่อม Google Sheet แล้ว");else{CFG.url="";CFG.key="";saveCfg()}
 });
+$("c-paste").addEventListener("click",async()=>{try{const t=(await navigator.clipboard.readText()).trim();const m=t.match(/https:\/\/script\.google\.com\/\S+?\/exec/);if(m){$("c-url").value=m[0];$("c-key").focus();$("c-msg").textContent="วางลิงก์แล้ว ใส่รหัสลับแล้วกด เชื่อมต่อ"}else $("c-msg").textContent="ในคลิปบอร์ดยังไม่มีลิงก์ Apps Script ลองคัดลอกลิงก์อีกครั้ง"}catch(e){$("c-msg").textContent="วางอัตโนมัติไม่ได้ แตะค้างที่ช่องลิงก์แล้วเลือก วาง"}});
 $("c-sync").addEventListener("click",()=>{if(sheetOn())pull(false);else $("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet"});
 $("c-off").addEventListener("click",()=>{CFG.url="";CFG.key="";saveCfg();saveQ([]);$("c-url").value="";$("c-key").value="";$("c-msg").textContent="ยกเลิกการเชื่อมแล้ว ข้อมูลยังอยู่ในเครื่องนี้และใน Sheet เดิม";setSync("on","เก็บในเครื่องนี้")});
 /* backup */
