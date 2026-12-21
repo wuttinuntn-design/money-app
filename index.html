@@ -294,7 +294,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="readout" id="cum-ro"></div>
       <div class="chart" id="cum" data-h="170"></div>
     </div>
-    <p class="sub">เส้นประ = งบ · แดงอยู่ต่ำกว่า = ยังอยู่ในงบ</p>
+    <p class="sub">เส้นประ = แผน (หนี้/รายการประจำนับตามวันจ่าย ที่เหลือเฉลี่ยรายวัน) · แดงต่ำกว่า = ตามแผน</p>
 
     <h2 id="cal-title">ปฏิทิน</h2>
     <div class="card"><div class="cal" id="cal"></div><div class="heatlg" aria-hidden="true">น้อย<i style="background:color-mix(in srgb,var(--red) 10%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 25%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 53%,transparent)"></i>มาก</div></div>
@@ -895,12 +895,20 @@ function renderToday(){
   setNum("s-daily",B>0?B:null,fmt);
   const ml=B-spentMonth;setNum("s-month",B>0?ml:null,fmt);$("s-month").style.color=B>0&&ml<0?"var(--red)":"";
   const per={};for(const t of mt)if(t.type==="out")per[t.date]=(per[t.date]||0)+t.amount;
-  const cum=[],pace=[];let acc=0;
-  for(let d=1;d<=D;d++){const k=y+"-"+pad(m+1)+"-"+pad(d);acc+=per[k]||0;cum.push(d<=dnum?acc:null);pace.push(B>0?B*d/D:null)}
+  /* the pace line: debts and recurring items count on the day they are due (or paid, if earlier); only the rest is spread over the month */
+  const fp=planFor(y,m),fixDay={};
+  for(const c of debtsOf(PLAN))if(+fp.budgets[c]>0)fixDay[c]=Math.min(D,Math.max(1,+((PLAN.cardInfo||{})[c]||{}).dueDay||1));
+  for(const r of PLAN.recurring||[])if(r.type!=="in"&&+fp.budgets[r.cat]>0&&!(r.cat in fixDay))fixDay[r.cat]=Math.min(D,Math.max(1,+r.day||1));
+  const fixB=Object.keys(fixDay).reduce((a,c)=>a+(+fp.budgets[c]||0),0),varB=Math.max(0,B-fixB);
+  const fixPer={};for(const t of mt)if(t.type==="out"&&t.cat in fixDay)fixPer[t.date]=(fixPer[t.date]||0)+t.amount;
+  const cum=[],pace=[];let acc=0,fAct=0,fPlan=0;
+  for(let d=1;d<=D;d++){const k=y+"-"+pad(m+1)+"-"+pad(d);acc+=per[k]||0;cum.push(d<=dnum?acc:null);
+    if(d<=dnum)fAct+=fixPer[k]||0;for(const c in fixDay)if(fixDay[c]===d)fPlan+=+fp.budgets[c]||0;
+    pace.push(B>0?Math.min(fixB,Math.max(fAct,fPlan))+varB*d/D:null)}
   const ser=[{name:"ใช้จริง",col:"var(--red)",vals:cum,area:true}];
-  if(B>0)ser.unshift({name:"ตามงบ",col:"var(--ref)",vals:pace,dash:true});
+  if(B>0)ser.unshift({name:"ตามแผน",col:"var(--ref)",vals:pace,dash:true});
   chart("cum",{n:D,def:dnum-1,max:dnum-1,label:"ยอดใช้สะสมรายวันเดือนนี้",ticks:[0,Math.floor(D/2),D-1],xlab:i=>(i+1)+" "+MON[m],series:ser,
-    read:i=>{const it=[["ใช้สะสม","var(--red)",fmt(cum[i]??0)]];if(B>0){it.push(["ตามงบ","",fmt(pace[i]),1]);const df=pace[i]-(cum[i]??0);it.push([df>=0?"ต่ำกว่างบ":"เกินงบ",df>=0?"var(--grn)":"var(--red)",fmt(Math.abs(df))])}return ro("ถึงวันที่ "+(i+1)+" "+MONF[m],it)}});
+    read:i=>{const it=[["ใช้สะสม","var(--red)",fmt(cum[i]??0)]];if(B>0){it.push(["ตามแผน","",fmt(pace[i]),1]);const df=pace[i]-(cum[i]??0);it.push([df>=0?"ต่ำกว่าแผน":"ใช้เร็วกว่าแผน",df>=0?"var(--grn)":"var(--red)",fmt(Math.abs(df))])}return ro("ถึงวันที่ "+(i+1)+" "+MONF[m],it)}});
   $("cal-title").textContent=MONF[m]+" "+be(y);
   const daily=B>0?B/D:0;
   let h=["อา","จ","อ","พ","พฤ","ศ","ส"].map(x=>'<div class="h">'+x+'</div>').join("");
