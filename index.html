@@ -296,9 +296,9 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <ul class="tx" id="day-list"></ul>
 
     <div id="debt-wrap" hidden>
-      <h2>หนี้บัตรเดือนนี้</h2>
+      <h2>หนี้เดือนนี้</h2>
       <div class="card"><div class="rows" id="debt"></div></div>
-      <p class="sub">จ่ายแล้ว = รายการหมวดบัตรเดือนนี้</p>
+      <p class="sub">จ่ายแล้ว = รายการหมวดบัตร/สินเชื่อเดือนนี้</p>
     </div>
     <h2>สัดส่วนรายจ่ายเดือนนี้</h2>
     <div class="card"><div class="donut" id="m-donut"></div></div>
@@ -347,9 +347,10 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div><small>ใช้ได้/วัน</small><b id="p-day">0</b></div>
       <div><small>ออมทั้งปี</small><b id="p-year">0</b></div>
     </div>
-    <p class="sl" style="margin-top:24px">บัตรเครดิต / หนี้ (ยอดที่ต้องจ่ายต่อเดือน)</p>
+    <p class="sl" style="margin-top:24px">บัตรเครดิต / สินเชื่อ (ยอดที่ต้องจ่ายต่อเดือน)</p>
     <div class="form" id="p-cards"></div>
-    <div class="form pm-base" style="margin-top:8px"><div class="fr wide"><label for="card-new">เพิ่มบัตร/หนี้</label><input type="text" id="card-new" maxlength="24" placeholder="เช่น KTC, SCB, ผ่อนรถ"><button class="btn" id="card-add" type="button" style="flex:none">เพิ่ม</button></div></div>
+    <div class="seg pm-base" id="debt-kind" style="margin-top:8px"><button type="button" data-k="card" class="on">บัตรเครดิต</button><button type="button" data-k="loan">สินเชื่อ</button></div>
+    <div class="form pm-base" style="margin-top:8px"><div class="fr wide"><label for="card-new" id="card-new-l">เพิ่มบัตร</label><input type="text" id="card-new" maxlength="24" placeholder="เช่น KTC, SCB"><button class="btn" id="card-add" type="button" style="flex:none">เพิ่ม</button></div></div>
     <div class="pm-base" id="po-wrap">
       <p class="sl" style="margin-top:24px">แผนปลดหนี้</p>
       <div class="card">
@@ -512,6 +513,9 @@ const CATS={
 const CCOL={"อาหาร":"--c2","เดินทาง":"--c1","บ้าน/บิล":"--c3","ช้อปปิ้ง":"--c5","สุขภาพ":"--c6","บันเทิง":"--c7","ครอบครัว":"--c4","การศึกษา":"--c8","ผ่อน/หนี้":"--c0","อื่นๆ":"--c0"};
 const ini=c=>{c=String(c||"?");if(c.startsWith("บัตร ")||c.startsWith("หนี้ "))c=c.slice(c.indexOf(" ")+1).toUpperCase();return c.replace(/^[เแโใไ]/,"").charAt(0)};
 const cardCat=n=>"บัตร "+n;
+const LOAN="สินเชื่อ ",loanCat=n=>LOAN+n,isLoan=c=>String(c).startsWith(LOAN),isDebt=c=>String(c).startsWith("บัตร ")||isLoan(c);
+const dname=c=>String(c).slice(String(c).indexOf(" ")+1);
+const debtsOf=P=>[...(P.cards||[]).map(cardCat),...(P.loans||[]).map(loanCat)];
 /* line icons (24px grid, white stroke) */
 const IC={"อาหาร":"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.5 2-2.5 7 0 9v9","เดินทาง":"M5 16V12l2-5h10l2 5v4zM5 12h14M7 16v2M17 16v2M8.5 14h.01M15.5 14h.01",
 "บ้าน/บิล":"M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6","ช้อปปิ้ง":"M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2","สุขภาพ":"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10zM9.5 11h5M12 8.5v5",
@@ -519,7 +523,7 @@ const IC={"อาหาร":"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.5 2-2.
 "การศึกษา":"M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5","ผ่อน/หนี้":"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
 "เงินเดือน":"M4 8h16v11H4zM9 8V5h6v3M4 13h16","งานเสริม":"M5 6h14v9H5zM3 18h18","ขายของ":"M3 12V4h8l9 9-8 8zM7.5 7.5h.01",
 "ดอกเบี้ย/ปันผล":"M3 17l6-6 4 4 8-8M15 7h6v6","ได้รับ":"M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3-5 0M12 7c1-3 5-3 5 0"};
-const IC_CARD="M3 6h18v12H3zM3 10h18M7 15h3",IC_MORE="M6 12h.01M12 12h.01M18 12h.01";
+const IC_CARD="M3 6h18v12H3zM3 10h18M7 15h3",IC_LOAN="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",IC_MORE="M6 12h.01M12 12h.01M18 12h.01";
 /* bank badges: brand colour + short name (no logo files) */
 const BANKS={kbank:["KBank","KB","#138f2d","#fff",/kbank|kasikorn|กสิกร/i],scb:["SCB","SCB","#4e2a84","#fff",/scb|ไทยพาณิชย์/i],
 cardx:["CardX","CX","#1f1235","#fff",/card\s?x|การ์ดเอ็กซ์/i],ktc:["KTC","KTC","#d6001c","#fff",/ktc|เคทีซี/i],
@@ -529,13 +533,13 @@ uob:["UOB","UOB","#0a2f7a","#fff",/uob|ยูโอบี/i],citi:["Citi","citi"
 gsb:["ออมสิน","GSB","#eb198d","#fff",/gsb|ออมสิน/i],aeon:["AEON","AEON","#b5007f","#fff",/aeon|อิออน/i],
 cimb:["CIMB","CIMB","#ec1c24","#fff",/cimb|ซีไอเอ็มบี/i],kkp:["KKP","KKP","#3c2a6e","#fff",/kkp|เกียรตินาคิน/i]};
 const bankKey=n=>{for(const k in BANKS)if(BANKS[k][4].test(n))return k;return null};
-const bankOf=c=>{if(!String(c).startsWith("บัตร "))return null;const b=((PLAN.cardInfo||{})[c]||{}).bank;
-  if(b==="none")return null;const k=b&&BANKS[b]?b:bankKey(c.slice(5));return k?BANKS[k]:null};
+const bankOf=c=>{if(!isDebt(c))return null;const b=((PLAN.cardInfo||{})[c]||{}).bank;
+  if(b==="none")return null;const k=b&&BANKS[b]?b:bankKey(dname(c));return k?BANKS[k]:null};
 const icon=(c,t)=>{const b=bankOf(c);if(b){const n=b[1].length;return '<b aria-hidden="true" style="color:'+b[3]+';font-size:'+(n<=2?".86em":n===3?".7em":".58em")+';font-weight:800;letter-spacing:-.02em;line-height:1">'+b[1]+'</b>'}
-  return '<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(IC[c]||(String(c).startsWith("บัตร ")?IC_CARD:IC_MORE))+'"/></svg>'};
-const cardsOf=()=>(PLAN.cards||[]).map(cardCat);
+  return '<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(IC[c]||(isLoan(c)?IC_LOAN:String(c).startsWith("บัตร ")?IC_CARD:IC_MORE))+'"/></svg>'};
+const cardsOf=()=>debtsOf(PLAN);
 const catsOf=t=>t==="in"?CATS.in:[...CATS.out.slice(0,-1),...cardsOf(),CATS.out[CATS.out.length-1]];
-const ccol=(c,type)=>{if(type==="in")return"var(--grn)";const b=bankOf(c);return b?b[2]:"var("+(CCOL[c]||"--c0")+")"};
+const ccol=(c,type)=>{if(type==="in")return"var(--grn)";const b=bankOf(c);return b?b[2]:isLoan(c)?"var(--orange)":"var("+(CCOL[c]||"--c0")+")"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -729,8 +733,8 @@ function planFor(y,m){
   const o=(PLAN.months||{})[mkey(y,m)]||{};
   return{income:o.income??(+PLAN.income||0),save:o.save??(+PLAN.save||0),budgets:Object.assign({},PLAN.budgets||{},o.budgets||{}),due:Object.assign({},PLAN.due||{},o.due||{})};
 }
-const rateOf=c=>{const r=(PLAN.rates||{})[c];return r==null||r===""?16:+r};   // % per year, Thai card ceiling 16%
-const estInt=(left,c)=>left>0?left*rateOf(c)/100*30/365:0;                     // rough: one month on what is left unpaid
+const rateOf=c=>{const r=(PLAN.rates||{})[c];return r==null||r===""?(isLoan(c)?0:16):+r};   // % per year, Thai card ceiling 16%
+const estInt=(left,c)=>left>0&&!isLoan(c)?left*rateOf(c)/100*30/365:0;                     // rough: one month on what is left unpaid
 const totalOf=p=>{const b=Object.values(p.budgets).reduce((a,v)=>a+(+v||0),0);return b>0?b:Math.max(0,p.income-p.save)};
 const budgetTotal=(y,m)=>{if(y==null){const d=new Date();y=d.getFullYear();m=d.getMonth()}return totalOf(planFor(y,m))};
 const yearGoal=()=>{if(+PLAN.goal)return +PLAN.goal;let g=0;for(let m=0;m<12;m++)g+=planFor(yYear,m).save;return g};
@@ -876,7 +880,7 @@ function renderDue(y,m,mt){
     const diff=Math.round((d-t0)/864e5);if(diff>3)continue;
     const paid=mt.filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0),full=+P.due[c]||0,left=full-paid;
     if(full&&left<=0)continue;
-    out.push('<div>'+esc(c.slice(5))+' ครบกำหนดจ่าย <b>'+(diff===0?"วันนี้":"อีก "+diff+" วัน")+'</b> ('+d.getDate()+' '+MON[d.getMonth()]+')'+(full?' · ค้าง '+fmt(left)+' บาท':'')+'</div>');
+    out.push('<div>'+esc(dname(c))+' ครบกำหนดจ่าย <b>'+(diff===0?"วันนี้":"อีก "+diff+" วัน")+'</b> ('+d.getDate()+' '+MON[d.getMonth()]+')'+(full?' · ค้าง '+fmt(left)+' บาท':'')+'</div>');
   }
   $("due-alert").innerHTML=out.length?'<div class="alert">'+out.join("")+'</div>':"";
 }
@@ -888,11 +892,11 @@ function renderDebt(y,m,mt){
   const rows=cs.map(c=>{const full=+P.due[c]||0,plan=+P.budgets[c]||0,pd=paid[c]||0;tf+=full;tp+=pd;
     const tgt=full||plan,pct=tgt?Math.min(100,pd/tgt*100):0,left=full-pd;
     const right=full?(left>0?"เหลือ "+fmt(left):"จ่ายครบแล้ว"):"";
-    const line=[full?"ยอดเต็ม "+fmt(full):"",plan?"แผนจ่าย "+fmt(plan):"","จ่ายแล้ว "+fmt(pd)].filter(Boolean).join(" · ");
+    const bal=+((PLAN.cardInfo||{})[c]?.balance)||0,line=[full?(isLoan(c)?"ค่างวด ":"ยอดเต็ม ")+fmt(full):"",plan&&plan!==full?"แผนจ่าย "+fmt(plan):"","จ่ายแล้ว "+fmt(pd),isLoan(c)&&bal?"หนี้คงเหลือ "+fmt(bal):""].filter(Boolean).join(" · ");
     const owe=full?full-Math.max(plan,pd):0,it=estInt(owe,c);if(it>0)ti+=it;
-    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(c.slice(5))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div></div>'});
+    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div></div>'});
   if(ti>0)rows.push('<div class="note">ดอกเบี้ยเป็นค่าประมาณ ของจริงอาจสูงกว่า</div>');
-  if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกบัตร</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div>'+(ti>0?'<div class="note" style="color:var(--red)">ดอกเบี้ยรวมประมาณ '+fmt(ti)+' บาท/เดือน</div>':'')+'</div>');
+  if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกก้อน</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div>'+(ti>0?'<div class="note" style="color:var(--red)">ดอกเบี้ยรวมประมาณ '+fmt(ti)+' บาท/เดือน</div>':'')+'</div>');
   $("debt").innerHTML=rows.join("");
 }
 function txRow(t){
@@ -931,17 +935,17 @@ let planDirty=false;
 let pm=null;                      // null = base plan, else "YYYY-MM" being edited
 {const d=new Date();var pmY=d.getFullYear(),pmM=d.getMonth()}
 function budRow(c,i,val,ph,card){
-  return '<div class="fr"><label for="pb'+i+'" style="display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(card?c.slice(5):c)+'</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" class="'+(pm&&val!==""?"ovr":"")+'">'+(card&&!pm?'<button class="xbtn" type="button" data-rm="'+esc(c.slice(5))+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>';
+  return '<div class="fr"><label for="pb'+i+'" style="display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(card?dname(c):c)+'</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" class="'+(pm&&val!==""?"ovr":"")+'">'+(card&&!pm?'<button class="xbtn" type="button" data-rm="'+esc(dname(c))+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>';
 }
 function cardRow(c,i,pv,pp,dv,dp){
-  return '<div class="fr"><span style="flex:1;display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(c.slice(5))+'</span>'+(!pm?'<button class="xbtn" type="button" data-rm="'+esc(c.slice(5))+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>'+
-  '<div class="fr" style="border-top:0;min-height:44px;padding-bottom:6px;gap:8px"><label for="pd'+i+'" class="note" style="flex:none">ยอดเต็ม</label><input type="number" inputmode="decimal" min="0" id="pd'+i+'" data-d="'+esc(c)+'" placeholder="'+esc(dp)+'" value="'+esc(dv)+'" class="'+(pm&&dv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px">'+
+  return '<div class="fr"><span style="flex:1;display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+(isLoan(c)?' <small class="note">สินเชื่อ</small>':'')+'</span>'+(!pm?'<button class="xbtn" type="button" data-rm="'+esc(c)+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>'+
+  '<div class="fr" style="border-top:0;min-height:44px;padding-bottom:6px;gap:8px"><label for="pd'+i+'" class="note" style="flex:none">'+(isLoan(c)?"ค่างวด":"ยอดเต็ม")+'</label><input type="number" inputmode="decimal" min="0" id="pd'+i+'" data-d="'+esc(c)+'" placeholder="'+esc(dp)+'" value="'+esc(dv)+'" class="'+(pm&&dv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px">'+
   '<label for="pb'+i+'" class="note" style="flex:none">แผนจ่าย</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(pp)+'" value="'+esc(pv)+'" class="'+(pm&&pv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>'+
   (!pm?(()=>{const ci=(PLAN.cardInfo||{})[c]||{},st='background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px';
-    const bk=ci.bank||"";return '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pk'+i+'" class="note" style="flex:1">ธนาคาร</label><select id="pk'+i+'" data-bank="'+esc(c)+'" style="flex:0 1 10em;'+st+'"><option value="">'+(bankKey(c.slice(5))?BANKS[bankKey(c.slice(5))][0]+" · ออโต้":"อัตโนมัติ")+'</option>'+Object.keys(BANKS).map(k=>'<option value="'+k+'"'+(bk===k?" selected":"")+'>'+BANKS[k][0]+'</option>').join("")+'<option value="none"'+(bk==="none"?" selected":"")+'>ไม่ใช้ป้าย</option></select></div>'+
+    const bk=ci.bank||"";return '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pk'+i+'" class="note" style="flex:1">ธนาคาร</label><select id="pk'+i+'" data-bank="'+esc(c)+'" style="flex:0 1 10em;'+st+'"><option value="">'+(bankKey(dname(c))?BANKS[bankKey(dname(c))][0]+" · ออโต้":"อัตโนมัติ")+'</option>'+Object.keys(BANKS).map(k=>'<option value="'+k+'"'+(bk===k?" selected":"")+'>'+BANKS[k][0]+'</option>').join("")+'<option value="none"'+(bk==="none"?" selected":"")+'>ไม่ใช้ป้าย</option></select></div>'+
     '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pa'+i+'" class="note" style="flex:1">หนี้คงเหลือทั้งหมด</label><input type="number" inputmode="decimal" min="0" id="pa'+i+'" data-bal="'+esc(c)+'" placeholder="0" value="'+esc(ci.balance??"")+'" style="flex:0 1 7em;'+st+'"></div>'+
-    '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pc'+i+'" class="note" style="flex:none">ตัดรอบวันที่</label><input type="number" inputmode="numeric" min="1" max="31" id="pc'+i+'" data-cut="'+esc(c)+'" placeholder="–" value="'+esc(ci.cutDay??"")+'" style="flex:1 1 3em;'+st+'"><label for="pq'+i+'" class="note" style="flex:none">ครบกำหนดวันที่</label><input type="number" inputmode="numeric" min="1" max="31" id="pq'+i+'" data-due="'+esc(c)+'" placeholder="–" value="'+esc(ci.dueDay??"")+'" style="flex:1 1 3em;'+st+'"></div>'})():'')+
-  (!pm?'<div class="fr" style="border-top:0;min-height:40px;padding-bottom:8px;gap:8px"><label for="pr'+i+'" class="note" style="flex:1">ดอกเบี้ย (% ต่อปี)</label><input type="number" inputmode="decimal" min="0" max="40" step="0.01" id="pr'+i+'" data-r="'+esc(c)+'" placeholder="16" value="'+esc((PLAN.rates||{})[c]??"")+'" style="flex:0 1 5em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>':'')+
+    '<div class="fr" style="border-top:0;min-height:40px;gap:8px">'+(isLoan(c)?'':'<label for="pc'+i+'" class="note" style="flex:none">ตัดรอบวันที่</label><input type="number" inputmode="numeric" min="1" max="31" id="pc'+i+'" data-cut="'+esc(c)+'" placeholder="–" value="'+esc(ci.cutDay??"")+'" style="flex:1 1 3em;'+st+'">')+'<label for="pq'+i+'" class="note" style="flex:none">ครบกำหนดวันที่</label><input type="number" inputmode="numeric" min="1" max="31" id="pq'+i+'" data-due="'+esc(c)+'" placeholder="–" value="'+esc(ci.dueDay??"")+'" style="flex:1 1 3em;'+st+'"></div>'})():'')+
+  (!pm?'<div class="fr" style="border-top:0;min-height:40px;padding-bottom:8px;gap:8px"><label for="pr'+i+'" class="note" style="flex:1">ดอกเบี้ย (% ต่อปี)</label><input type="number" inputmode="decimal" min="0" max="40" step="0.01" id="pr'+i+'" data-r="'+esc(c)+'" placeholder="'+(isLoan(c)?"เช่น 6":"16")+'" value="'+esc((PLAN.rates||{})[c]??"")+'" style="flex:0 1 5em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>':'')+
   '<div class="note" data-hint="'+esc(c)+'" style="padding:0 16px 10px"></div>';
 }
 function fillPlan(){
@@ -971,6 +975,7 @@ function readPlan(){
     P.income=num("p-income")||0;P.save=num("p-save")||0;P.goal=num("p-goal")||0;P.goalName=$("p-goalname").value.trim().slice(0,60);
     const b={};document.querySelectorAll("#p-bud input,#p-cards input[data-c]").forEach(e=>{const x=+e.value;if(x>0)b[e.dataset.c]=x});P.budgets=b;
     const dd={};document.querySelectorAll("#p-cards input[data-d]").forEach(e=>{const x=+e.value;if(x>0)dd[e.dataset.d]=x});P.due=dd;
+    for(const c of debtsOf(P))if(isLoan(c)&&!(+P.budgets[c]>0)&&dd[c]>0)P.budgets[c]=dd[c];   // loan: plan = installment unless set
     const rr={};document.querySelectorAll("#p-cards input[data-r]").forEach(e=>{if(e.value.trim()!=="")rr[e.dataset.r]=Math.min(40,Math.max(0,+e.value||0))});P.rates=rr;
     const ci={};const dayv=v=>{v=Math.round(+v);return v>=1&&v<=31?v:undefined};
     document.querySelectorAll("#p-cards input[data-bal]").forEach(e=>{const c=e.dataset.bal;ci[c]=ci[c]||{};if(e.value.trim()!=="")ci[c].balance=Math.max(0,+e.value||0)});
@@ -999,12 +1004,16 @@ function planPreview(){
   const card=cardsOf().reduce((a,c)=>a+(+p.budgets[c]||0),0);
   {const sv=PLAN;PLAN=P;
    document.querySelectorAll("#p-cards [data-hint]").forEach(el=>{const c=el.dataset.hint,full=+p.due[c]||0,pl=+p.budgets[c]||0;
+    if(isLoan(c)){const bal=+((P.cardInfo||{})[c]?.balance)||0,r=rateOf(c),mi=bal*r/1200;
+      const n=bal&&full?(r?(full>mi?Math.ceil(Math.log(full/(full-mi))/Math.log(1+r/1200)):null):Math.ceil(bal/full)):0;
+      el.textContent=[full&&pl&&pl<full?"แผนจ่ายต่ำกว่าค่างวด":"",mi?"ดอกเบี้ยประมาณ "+fmt(mi)+"/เดือน":"",n?"ผ่อนอีกราว "+n+" งวด":n===null?"ค่างวดไม่พอจ่ายดอกเบี้ย":""].filter(Boolean).join(" · ");
+      el.style.color=(full&&pl&&pl<full)||n===null?"var(--red)":"";return}
     if(!full){el.textContent="";return}
     const left=full-pl,mn=full*0.08;
     el.textContent="ขั้นต่ำ 8% ≈ "+fmt(mn)+(pl&&pl<mn?" (แผนจ่ายต่ำกว่าขั้นต่ำ)":"")+(left>0&&pl?" · ค้าง "+fmt(left)+" ดอกเบี้ยประมาณ "+fmt(estInt(left,c))+"/เดือน":pl>=full?" · จ่ายเต็ม ไม่มีดอกเบี้ย":"");
     el.style.color=pl&&pl<mn?"var(--red)":""});
    PLAN=sv}
-  let msg=bs>0?"รวมงบ"+(pm?"เดือนนี้ ":"ทุกหมวด ")+fmt(bs)+" บาท"+(card?" (หนี้บัตร "+fmt(card)+")":""):"";
+  let msg=bs>0?"รวมงบ"+(pm?"เดือนนี้ ":"ทุกหมวด ")+fmt(bs)+" บาท"+(card?" (หนี้ "+fmt(card)+")":""):"";
   if(bs>0&&p.income>0){const rest=p.income-bs;msg+=rest>=0?" · เหลือออมได้ "+fmt(rest)+" บาท":" · เกินรายรับ "+fmt(-rest)+" บาท";
     if(p.save&&rest<p.save)msg+=" (ต่ำกว่าเป้าออม "+fmt(p.save)+")"}
   $("p-budsum").textContent=msg;
@@ -1021,17 +1030,21 @@ $("pm-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b
 $("pm-prev").addEventListener("click",()=>{pmM--;if(pmM<0){pmM=11;pmY--}setPm(true)});
 $("pm-next").addEventListener("click",()=>{pmM++;if(pmM>11){pmM=0;pmY++}setPm(true)});
 $("pm-clear").addEventListener("click",()=>{const P=JSON.parse(JSON.stringify(PLAN));if(P.months)delete P.months[pm];putPlan(P);planDirty=false;fillPlan();toast(MONF[pmM]+" กลับไปใช้แผนหลักแล้ว")});
+let debtKind="card";
+$("debt-kind").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;debtKind=b.dataset.k;
+  document.querySelectorAll("#debt-kind button").forEach(x=>x.classList.toggle("on",x===b));
+  $("card-new-l").textContent=debtKind==="loan"?"เพิ่มสินเชื่อ":"เพิ่มบัตร";$("card-new").placeholder=debtKind==="loan"?"เช่น ผ่อนรถ, บ้าน, KTC Cash":"เช่น KTC, SCB"});
 $("card-add").addEventListener("click",()=>{
-  const n=$("card-new").value.trim().replace(/\s+/g," ").slice(0,24);if(!n)return;
-  if((PLAN.cards||[]).includes(n)){toast("มีบัตรนี้แล้ว");return}
-  const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN));P.cards=[...(P.cards||[]),n];
-  putPlan(P);planDirty=false;$("card-new").value="";fillPlan();toast("เพิ่ม "+cardCat(n)+" แล้ว");
+  const n=$("card-new").value.trim().replace(/\s+/g," ").slice(0,24);if(!n)return;const L=debtKind==="loan"?"loans":"cards";
+  if((PLAN[L]||[]).includes(n)){toast("มีชื่อนี้แล้ว");return}
+  const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN));P[L]=[...(P[L]||[]),n];
+  putPlan(P);planDirty=false;$("card-new").value="";fillPlan();toast("เพิ่ม "+(L==="loans"?loanCat(n):cardCat(n))+" แล้ว"+(L==="loans"?" ใส่ค่างวดกับหนี้คงเหลือด้านบน":""));
 });
 $("card-new").addEventListener("keydown",e=>{if(e.key==="Enter")$("card-add").click()});
 $("p-cards").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-rm]");if(!b)return;const n=b.dataset.rm;
-  const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN));P.cards=(P.cards||[]).filter(x=>x!==n);
-  putPlan(P);planDirty=false;fillPlan();toast("ลบ "+cardCat(n)+" ออกจากแผนแล้ว รายการที่บันทึกไว้ยังอยู่",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q.cards=[...(Q.cards||[]),n];putPlan(Q);fillPlan()});
+  const b=e.target.closest("button[data-rm]");if(!b)return;const c=b.dataset.rm,n=dname(c),L=isLoan(c)?"loans":"cards";
+  const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN));P[L]=(P[L]||[]).filter(x=>x!==n);
+  putPlan(P);planDirty=false;fillPlan();toast("ลบ "+c+" ออกจากแผนแล้ว รายการที่บันทึกไว้ยังอยู่",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q[L]=[...(Q[L]||[]),n];putPlan(Q);fillPlan()});
 });
 
 /* ---------- year view ---------- */
@@ -1125,7 +1138,7 @@ function save(){
   const obj={type:shType,amount:Math.round(amt*100)/100,cat:shCat,date,note:$("sh-note").value.trim().slice(0,120),ts:old?.ts||Date.now()};
   const id=editId||newId();
   let cele="";
-  if(obj.type==="out"&&obj.cat.startsWith("บัตร ")){const [yy,mm]=date.split("-").map(Number),full=+planFor(yy,mm-1).due[obj.cat]||0;
+  if(obj.type==="out"&&isDebt(obj.cat)){const [yy,mm]=date.split("-").map(Number),full=+planFor(yy,mm-1).due[obj.cat]||0;
     if(full>0){const before=inMonth(yy,mm-1).filter(t=>t.type==="out"&&t.cat===obj.cat&&t.id!==id).reduce((a,t)=>a+t.amount,0);
       if(before<full&&before+obj.amount>=full)cele=" · จ่าย"+obj.cat+"ครบแล้ว"}}
   closeSheet();
@@ -1281,14 +1294,14 @@ $("themes").addEventListener("click",e=>{const b=e.target.closest("button[data-t
 /* ---------- debt payoff ---------- */
 let PO_MODE=PLAN.payoffMode||"aval";
 function simulate(P,mode,budget){
-  const rate=c=>{const r=(P.rates||{})[c];return(r==null||r===""?16:+r)/100/12};
-  const cs=(P.cards||[]).map(cardCat).map(c=>({c,bal:+((P.cardInfo||{})[c]?.balance)||0,r:rate(c)})).filter(x=>x.bal>0);
+  const rate=c=>{const r=(P.rates||{})[c];return(r==null||r===""?(isLoan(c)?0:16):+r)/100/12};
+  const cs=debtsOf(P).map(c=>({c,bal:+((P.cardInfo||{})[c]?.balance)||0,r:rate(c),inst:isLoan(c)?(+(P.due||{})[c]||+(P.budgets||{})[c]||0):0})).filter(x=>x.bal>0);
   if(!cs.length)return null;
   let mo=0,int=0;const done={},order=cs.map(x=>x.c),hist=[cs.map(x=>x.bal)];
   while(cs.some(x=>x.bal>0.5)&&mo<600){
     mo++;let left=budget;
     for(const x of cs)if(x.bal>0.5){const i=x.bal*x.r;x.bal+=i;int+=i}
-    const act=cs.filter(x=>x.bal>0.5),mins=act.map(x=>Math.min(x.bal,Math.max(x.bal*0.08,300)));
+    const act=cs.filter(x=>x.bal>0.5),mins=act.map(x=>Math.min(x.bal,x.inst||Math.max(x.bal*0.08,300)));
     const need=mins.reduce((a,v)=>a+v,0);
     if(need>left+0.01){if(mo===1)return{short:need};act.forEach((x,k)=>{const p=Math.min(x.bal,mins[k]*left/need);x.bal-=p});left=0}
     else{act.forEach((x,k)=>{x.bal-=mins[k]});left-=need;
@@ -1301,11 +1314,11 @@ function simulate(P,mode,budget){
 }
 function renderPayoff(P){
   document.querySelectorAll("#po-seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===PO_MODE));
-  const def=(P.cards||[]).map(cardCat).reduce((a,c)=>a+(+(P.budgets||{})[c]||0),0);
+  const def=debtsOf(P).reduce((a,c)=>a+(+(P.budgets||{})[c]||0),0);
   $("po-budget").placeholder=def?String(def):"เช่น 10000";
   const B=P.payoffBudget??def,el=$("po-out");
   const r=B>0?simulate(P,PO_MODE,B):null;
-  if(!(P.cards||[]).some(n=>+((P.cardInfo||{})[cardCat(n)]?.balance)>0)){el.innerHTML='<div class="note">ใส่ “หนี้คงเหลือทั้งหมด” ของแต่ละบัตร เพื่อดูว่าหมดเมื่อไร</div>';return}
+  if(!debtsOf(P).some(c=>+((P.cardInfo||{})[c]?.balance)>0)){el.innerHTML='<div class="note">ใส่ “หนี้คงเหลือทั้งหมด” ของแต่ละบัตร/สินเชื่อ เพื่อดูว่าหมดเมื่อไร</div>';return}
   if(!(B>0)){el.innerHTML='<div class="note">ใส่งบจ่ายหนี้ต่อเดือน</div>';return}
   if(r.short){el.innerHTML='<div class="note" style="color:var(--red)">งบนี้ไม่พอจ่ายขั้นต่ำ ต้องมีอย่างน้อย '+fmt(Math.ceil(r.short))+' บาท/เดือน</div>';return}
   if(r.stuck){el.innerHTML='<div class="note" style="color:var(--red)">งบนี้จ่ายแค่ดอกเบี้ย หนี้แทบไม่ลด ลองเพิ่มงบจ่ายหนี้</div>';return}
@@ -1314,9 +1327,9 @@ function renderPayoff(P){
   el.innerHTML='<div style="font-size:15px">หนี้หมดภายใน <b style="font-size:22px">'+r.months+' เดือน</b> ('+fin(r.months)+')</div>'+
     '<div class="note">ดอกเบี้ยรวมประมาณ '+fmt(r.interest)+' บาท</div>'+
     payChart(r,fin)+
-    '<div class="rows" style="margin-top:10px;gap:8px">'+Object.entries(r.done).sort((a,b)=>a[1]-b[1]).map(([c,m])=>'<div class="top" style="display:flex;align-items:center;gap:8px;font-size:15px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span><span style="flex:1">'+esc(c.slice(5))+'</span><span class="note" style="display:flex;align-items:center;gap:4px">'+FLAG(14)+'หมด '+fin(m)+'</span></div>').join("")+'</div>'+
+    '<div class="rows" style="margin-top:10px;gap:8px">'+Object.entries(r.done).sort((a,b)=>a[1]-b[1]).map(([c,m])=>'<div class="top" style="display:flex;align-items:center;gap:8px;font-size:15px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span><span style="flex:1">'+esc(dname(c))+'</span><span class="note" style="display:flex;align-items:center;gap:4px">'+FLAG(14)+'หมด '+fin(m)+'</span></div>').join("")+'</div>'+
     (Math.abs(diff)>=1?'<div class="note" style="margin-top:8px">'+(PO_MODE==="aval"?"วิธีนี้":"วิธี “ดอกเบี้ยสูงก่อน”")+' ประหยัดดอกเบี้ยกว่าอีกวิธีประมาณ '+fmt(Math.abs(diff))+' บาท</div>':'')+
-    '<div class="note" style="margin-top:6px">ประมาณการ: จ่ายขั้นต่ำทุกบัตร แล้วโปะบัตรที่เลือก</div>';
+    '<div class="note" style="margin-top:6px">ประมาณการ: จ่ายขั้นต่ำ/ค่างวดทุกก้อน แล้วโปะก้อนที่เลือก</div>';
 }
 $("po-seg").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b)return;PO_MODE=b.dataset.s;planDirty=true;$("p-msg").textContent="ยังไม่ได้บันทึก";planPreview()});
 
@@ -1422,7 +1435,7 @@ function payChart(r,fin){
   let g="";
   idx.forEach((i,j)=>{let y=base;const x=j*slot+(slot-bw)/2;
     r.order.forEach((c,k)=>{const v=H[i][k];if(v<=0)return;const h=v/mx*(base-top);y-=h;
-      g+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.5,h-1).toFixed(1)+'" rx="2" fill="'+ccol(c)+'"><title>'+esc(fin(i+1))+' · '+esc(c.slice(5))+' '+fmt(v)+'</title></rect>'});
+      g+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.5,h-1).toFixed(1)+'" rx="2" fill="'+ccol(c)+'"><title>'+esc(fin(i+1))+' · '+esc(dname(c))+' '+fmt(v)+'</title></rect>'});
     if(j===0||j===n-1||j===Math.floor(n/2))g+='<text x="'+(j*slot+slot/2).toFixed(1)+'" y="'+(Hh-3)+'" text-anchor="middle">'+(i===0?"ตอนนี้":esc(fin(i+1)))+'</text>'});
   const fx=(n-1)*slot+slot/2;
   g+='<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="var(--sep)"/>'+
