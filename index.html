@@ -663,7 +663,7 @@ async function flush(){
       if(sp&&sp._ts&&sp._ts>(last._base||0)&&sp._ts!==last._ts){const mg=mergePlan(last,sp);mg._ts=Date.now();mg._base=sp._ts;
         batch.forEach(o=>{if(o.op==="plan")o.plan=mg});phAdd(sp);local.plan=mg;saveLocal();if(!planDirty){PLAN=mg;if(view==="plan")fillPlan();renderAll()}}}
     await api({ops:batch});saveQ(loadQ().slice(batch.length));flushing=false;flush()}
-  catch(e){flushing=false;setSync("warn","ยังส่งไม่ได้ · รอส่ง "+loadQ().length)}
+  catch(e){flushing=false;setSync("warn","ยังส่งไม่ได้ · รอส่ง "+loadQ().length);$("c-msg").textContent="ส่งขึ้น Sheet ไม่ได้ ("+(e&&e.message||e)+") · รอส่ง "+loadQ().length+" รายการ"}
 }
 async function pull(first){
   if(!sheetOn())return;
