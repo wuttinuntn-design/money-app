@@ -133,6 +133,7 @@ button:active .ico{transform:scale(.84) rotate(-6deg)}
 .btn.pri{background:var(--acc);color:var(--on-acc);font-weight:600}
 .btn.dan{color:var(--red)}
 .btn.sq{width:44px;padding:0;font-size:22px;border-radius:50%}
+.svl{margin-top:8px}.svl div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:14px;border-top:1px solid var(--sep)}.svl span{color:var(--mute)}.svl b{font-variant-numeric:tabular-nums}.svl .neg{color:var(--red)}
 .alloc{margin-top:12px;background:var(--card);border-radius:16px;padding:14px 16px 6px}
 .abar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--fill);margin-bottom:8px}
 .abar span{display:block;height:100%;min-width:0}.abar span:last-child{border-radius:0 6px 6px 0}.abar span:first-child{border-radius:6px 0 0 6px}
@@ -455,7 +456,12 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="chart" id="yl" data-h="190"></div>
     </div>
     <h2>เงินออมสะสม</h2>
-    <div class="card">
+    <div class="card goal">
+      <div class="note" style="font-size:15px">ออมสะสมทั้งหมด <span id="sv-since"></span></div>
+      <div class="big num" id="sv-all">฿0</div>
+      <div id="sv-list" class="svl"></div>
+    </div>
+    <div class="card" style="margin-top:10px">
       <div class="readout" id="ys-ro"></div>
       <div class="chart" id="ys" data-h="160"></div>
     </div>
@@ -1162,6 +1168,13 @@ function renderYear(){
   const sser=[{name:"ออมสะสม",col:"var(--grn)",vals:cs,area:true}];if(g>0)sser.unshift({name:"ตามเป้า",col:"var(--ref)",vals:gp,dash:true});
   chart("ys",{n:12,def:last,max:last,label:"เงินออมสะสมเทียบเป้า",ticks:[0,3,6,9,11],xlab:k=>MON[k],series:sser,
     read:k=>{const it=[["ออมสะสม","var(--grn)",fmt(cs[k]??0)]];if(g>0)it.push(["ตามเป้า","",fmt(gp[k]),1]);return ro("ถึงสิ้น"+MONF[k],it)}});
+  {/* all-time savings, carried across years: each month = income − spending */
+   const byM={};for(const t of all())if(t.date){const k=t.date.slice(0,7);byM[k]=(byM[k]||0)+(t.type==="in"?t.amount:-t.amount)}
+   const ks=Object.keys(byM).sort(),cur=ymd(new Date()).slice(0,7);let run=0;const rows=ks.filter(k=>k<=cur).map(k=>(run+=byM[k],[k,byM[k],run]));
+   setNum("sv-all",run,baht);$("sv-all").style.color=run<0?"var(--red)":"";
+   const mn=k=>MONF[+k.slice(5)-1]+" "+be(+k.slice(0,4));
+   $("sv-since").textContent=rows.length?"· ตั้งแต่ "+MON[+rows[0][0].slice(5)-1]+" "+be(+rows[0][0].slice(0,4)):"";
+   $("sv-list").innerHTML=rows.slice(-12).reverse().map(([k,v,r])=>'<div><span>'+mn(k)+'</span><b class="'+(v<0?"neg":"")+'">'+(v>=0?"+":"−")+fmt(Math.abs(v))+'</b><span>รวม '+fmt(r)+'</span></div>').join("")||'<div><span>ยังไม่มีรายการ</span></div>'}
   const bc={};for(const t of yr)if(t.type==="out")bc[t.cat]=(bc[t.cat]||0)+t.amount;
   donut($("y-donut"),Object.entries(bc),"รายจ่ายรวม","ยังไม่มีรายจ่ายในปีนี้");
 }
