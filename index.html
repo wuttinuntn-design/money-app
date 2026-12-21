@@ -400,6 +400,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="fr wide"><label for="c-key">รหัสลับ</label><input type="password" id="c-key" placeholder="รหัสที่ตั้งในสคริปต์" autocomplete="off"></div>
     </div>
     <div class="pwa-only" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri gas-hide" id="c-connect" style="flex:1">เชื่อมต่อ</button><button class="btn" id="c-sync">ซิงก์ตอนนี้</button><button class="btn dan gas-hide" id="c-off">ยกเลิก</button></div>
+    <button class="btn pwa-only" id="c-plan" type="button" style="width:100%;margin-top:8px">ส่งแผน + หนี้ ขึ้น Sheet ตอนนี้</button>
     <button class="btn pwa-only gas-hide" id="c-link" type="button" style="width:100%;margin-top:8px" hidden>คัดลอกลิงก์ตั้งค่า (ใช้กับมือถือ/เครื่องอื่น)</button>
     <p class="sub pwa-only" id="c-msg">ยังไม่ได้เชื่อม ข้อมูลอยู่ในเครื่องนี้ ดูวิธีตั้งค่าในไฟล์ README ของแอป</p>
 
@@ -631,9 +632,11 @@ function mergePlan(mine,theirs){
   return m}
 async function putPlan(p){
   p._base=PLAN._ts||0;p._ts=Date.now();phAdd(PLAN);
-  PLAN=p;renderAll();
+  PLAN=p;
+  if(mode!=="db"){local.plan=p;saveLocal();enqueue({op:"plan",plan:p})}   // save first, so a drawing error can never stop the sync
+  try{renderAll()}catch(e){console.error(e)}
   if(mode==="db"){try{await planDoc.set(p);return true}catch(e){toast(writeErr(e));return false}}
-  else{local.plan=p;saveLocal();enqueue({op:"plan",plan:p});return true}
+  return true
 }
 function writeErr(e){
   if(e&&e.code==="quota_exceeded")return "พื้นที่เก็บข้อมูลเต็ม ลบรายการเก่าบางส่วนก่อน";
@@ -650,6 +653,8 @@ async function api(body){
   if(!j.ok)throw new Error(j.error||"error");return j;
 }
 let flushing=false;
+const urlTail=()=>(CFG.url||"").replace(/\/exec.*$/,"").slice(-6);
+const missingDebts=(a,b)=>["cards","loans"].some(L=>(a[L]||[]).some(n=>!(b[L]||[]).includes(n)));
 async function flush(){
   if(!sheetOn())return;
   const q=loadQ();
@@ -662,7 +667,10 @@ async function flush(){
     if(po.length){const sp=(await api()).plan,last=po[po.length-1].plan;          // someone else saved the plan since we loaded it?
       if(sp&&sp._ts&&sp._ts>(last._base||0)&&sp._ts!==last._ts){const mg=mergePlan(last,sp);mg._ts=Date.now();mg._base=sp._ts;
         batch.forEach(o=>{if(o.op==="plan")o.plan=mg});phAdd(sp);local.plan=mg;saveLocal();if(!planDirty){PLAN=mg;if(view==="plan")fillPlan();renderAll()}}}
-    await api({ops:batch});saveQ(loadQ().slice(batch.length));flushing=false;flush()}
+    const r=await api({ops:batch});saveQ(loadQ().slice(batch.length));flushing=false;
+    if(po.length){if(!r.plan)$("c-msg").textContent="Apps Script ที่ลิงก์ลงท้าย …"+urlTail()+" ยังเป็นโค้ดเก่า หนี้จึงไม่ขึ้น · วางโค้ดใหม่แล้ว Deploy เป็น New version";
+      else $("c-msg").textContent="ส่งแผนขึ้น Sheet แล้ว"+(r.debts!=null?" · หนี้ "+r.debts+" รายการ":"")+(r.warn?" · "+r.warn:"")}
+    flush()}
   catch(e){flushing=false;setSync("warn","ยังส่งไม่ได้ · รอส่ง "+loadQ().length);$("c-msg").textContent="ส่งขึ้น Sheet ไม่ได้ ("+(e&&e.message||e)+") · รอส่ง "+loadQ().length+" รายการ"}
 }
 async function pull(first){
@@ -684,14 +692,14 @@ async function pull(first){
     local.tx=m;
     const qp=q.filter(o=>o.op==="plan").pop();
     if(qp)local.plan=qp.plan;
-    else if(j.plan&&local.plan&&(local.plan._ts||0)>(j.plan._ts||0)&&JSON.stringify(local.plan)!==JSON.stringify(j.plan)){   // this device has a newer plan: send it up (keeping anything only the Sheet has)
+    else if(j.plan&&local.plan&&((local.plan._ts||0)>(j.plan._ts||0)||missingDebts(local.plan,j.plan))&&JSON.stringify(local.plan)!==JSON.stringify(j.plan)){   // this device has a newer plan: send it up (keeping anything only the Sheet has)
       const mg=mergePlan(local.plan,j.plan);mg._ts=Date.now();mg._base=j.plan._ts||0;local.plan=mg;q.push({op:"plan",plan:mg});saveQ(q)}
     else if(j.plan){if(local.plan&&JSON.stringify(local.plan)!==JSON.stringify(j.plan))phAdd(local.plan);local.plan=j.plan}
     saveLocal();
     TX=new Map(Object.entries(m));
     if(local.plan){PLAN=Object.assign({income:0,save:0,goal:0,goalName:"",budgets:{}},local.plan);if(!planDirty&&view==="plan")fillPlan()}
     renderAll();runRecurring();
-    $("c-msg").textContent="เชื่อมกับ Google Sheet แล้ว · "+Object.keys(m).length+" รายการ";
+    $("c-msg").textContent="เชื่อมกับ Google Sheet แล้ว · "+Object.keys(m).length+" รายการ"+(GAS||j.v>=3?"":" · ⚠️ Apps Script (ลิงก์ลงท้าย …"+urlTail()+") ยังเป็นโค้ดเก่า หนี้จะไม่ขึ้น");
     flush();
     return true;
   }catch(e){setSync("warn","เชื่อม Sheet ไม่ได้");$("c-msg").textContent="เชื่อมต่อไม่สำเร็จ ตรวจลิงก์และรหัสลับอีกครั้ง ("+e.message+")";return false}
@@ -1303,6 +1311,9 @@ $("c-connect").addEventListener("click",async()=>{
 });
 $("c-paste").addEventListener("click",async()=>{try{const t=(await navigator.clipboard.readText()).trim();
   if(applySetup(t)){$("c-url").value=CFG.url;$("c-key").value=CFG.key;$("c-msg").textContent="กำลังเชื่อมต่อ…";const ok=await pull(true);linkBtn();if(ok)toast("ตั้งค่าซิงก์ให้แล้ว");return}const m=t.match(/https:\/\/script\.google\.com\/\S+?\/exec/);if(m){$("c-url").value=m[0];$("c-key").focus();$("c-msg").textContent="วางลิงก์แล้ว ใส่รหัสลับแล้วกด เชื่อมต่อ"}else $("c-msg").textContent="ในคลิปบอร์ดยังไม่มีลิงก์ Apps Script ลองคัดลอกลิงก์อีกครั้ง"}catch(e){$("c-msg").textContent="วางอัตโนมัติไม่ได้ แตะค้างที่ช่องลิงก์แล้วเลือก วาง"}});
+$("c-plan").addEventListener("click",async()=>{if(!sheetOn()){$("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet";return}
+  $("c-msg").textContent="กำลังส่งแผน…";try{const sp=(await api()).plan;const mg=mergePlan(PLAN,sp);mg._base=(sp&&sp._ts)||0;mg._ts=Date.now();if(PLAN)phAdd(PLAN);PLAN=mg;local.plan=mg;saveLocal();enqueue({op:"plan",plan:mg});try{renderAll()}catch(e){}}
+  catch(e){$("c-msg").textContent="ส่งไม่ได้ ("+e.message+")"}});
 $("c-sync").addEventListener("click",()=>{if(sheetOn())pull(false);else $("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet"});
 $("c-off").addEventListener("click",()=>{setTimeout(linkBtn);CFG.url="";CFG.key="";saveCfg();saveQ([]);$("c-url").value="";$("c-key").value="";$("c-msg").textContent="ยกเลิกการเชื่อมแล้ว ข้อมูลยังอยู่ในเครื่องนี้และใน Sheet เดิม";setSync("on","เก็บในเครื่องนี้")});
 /* restore an earlier plan from this device's history */

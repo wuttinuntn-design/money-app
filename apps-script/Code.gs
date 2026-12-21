@@ -52,6 +52,7 @@ function debtSheet_(p) {
   (p.loans || []).forEach(n => add('สินเชื่อ', n, 'สินเชื่อ ' + n));
   if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, head.length).clearContent();
   if (rows.length) s.getRange(2, 1, rows.length, head.length).setValues(rows);
+  return rows.length;
 }
 
 function readAll_() {
@@ -77,6 +78,7 @@ function writeOps_(ops) {
     const at = {};
     ids.forEach((r, i) => { if (r[0]) at[String(r[0])] = i + 2; });
     const drop = [];
+    const res = { ok: true, v: 3 };
     (ops || []).forEach(op => {
       if (op.op === 'put' && op.obj) {
         const t = op.obj;
@@ -89,16 +91,20 @@ function writeOps_(ops) {
         const ps = sheet_(PLAN_SHEET, ['plan (ข้อมูลของแอป ห้ามแก้)']);
         const prev = ps.getRange('A2').getValue();
         ps.getRange('A2').setValue(JSON.stringify(op.plan || {}));
-        debtSheet_(op.plan || {});
-        if (prev) {                       // keep the last 100 versions, so an overwrite can be undone
-          const h = sheet_('ประวัติแผน', ['เวลา', 'แผนก่อนหน้า']);
-          h.appendRow([new Date(), prev]);
-          if (h.getLastRow() > 101) h.deleteRows(2, h.getLastRow() - 101);
-        }
+        SpreadsheetApp.flush();           // the plan is saved even if the extras below fail
+        res.plan = (op.plan || {})._ts || true;
+        try { res.debts = debtSheet_(op.plan || {}); } catch (err) { res.warn = 'หนี้: ' + err.message; }
+        try {
+          if (prev) {                     // keep the last 100 versions, so an overwrite can be undone
+            const h = sheet_('ประวัติแผน', ['เวลา', 'แผนก่อนหน้า']);
+            h.appendRow([new Date(), prev]);
+            if (h.getLastRow() > 101) h.deleteRows(2, h.getLastRow() - 101);
+          }
+        } catch (err) { res.warn = 'ประวัติ: ' + err.message; }
       }
     });
     drop.sort((x, y) => y - x).forEach(r => s.deleteRow(r));
-    return { ok: true };
+    return res;
   } finally {
     lock.releaseLock();
   }
@@ -130,14 +136,15 @@ function doGet(e) {
       .setFaviconUrl('https://wuttinuntn-design.github.io/money-app/icon-192.png');
   }
   if (p.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
-  return out_(readAll_());
+  const r = readAll_(); r.v = 3;
+  return out_(r);
 }
 
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad body' }); }
   if (b.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
-  return out_(writeOps_(b.ops));
+  try { return out_(writeOps_(b.ops)); } catch (err) { return out_({ ok: false, error: 'Apps Script: ' + err.message }); }
 }
 
 /* Called by the app page when it is opened from this script's own link. Only the Sheet's owner gets through. */
