@@ -1,9 +1,14 @@
 /**
- * รายรับรายจ่าย: ตัวเชื่อม Google Sheet
+ * รายรับรายจ่าย: ตัวเชื่อม Google Sheet + เปิดแอปจาก Apps Script
  * วางโค้ดนี้ใน Extensions > Apps Script ของ Google Sheet ที่จะใช้เก็บข้อมูล
  * แล้วเปลี่ยน KEY ด้านล่างเป็นรหัสลับของคุณเอง (ตั้งยาว ๆ เดายาก)
+ *
+ * เปิดแอปจากลิงก์ Apps Script (ไม่ต้องใส่ลิงก์/รหัสในแอป):
+ *   Deploy > New deployment > Web app, Execute as: Me, Who has access: Only myself
+ *   แล้วเปิดลิงก์ /exec นั้นในมือถือ แอปจะดึงเวอร์ชันล่าสุดจาก GitHub ให้เอง
  */
 const KEY = 'เปลี่ยนเป็นรหัสลับของคุณ';
+const APP_SRC = 'https://raw.githubusercontent.com/wuttinuntn-design/money-app/main/index.html';
 
 const TX_SHEET = 'รายการ';
 const PLAN_SHEET = 'แผน';
@@ -32,9 +37,7 @@ function text_(v) { // stop text from being read as a formula
   return /^[=+\-@]/.test(v) ? "'" + v : v;
 }
 
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  if (p.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
+function readAll_() {
   const s = sheet_(TX_SHEET, HEAD);
   const rows = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, HEAD.length).getValues() : [];
   const tx = rows.filter(r => r[0]).map(r => ({
@@ -44,13 +47,10 @@ function doGet(e) {
   const pv = sheet_(PLAN_SHEET, ['plan (ข้อมูลของแอป ห้ามแก้)']).getRange('A2').getValue();
   let plan = null;
   try { plan = pv ? JSON.parse(pv) : null; } catch (err) {}
-  return out_({ ok: true, tx: tx, plan: plan });
+  return { ok: true, tx: tx, plan: plan };
 }
 
-function doPost(e) {
-  let b;
-  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad body' }); }
-  if (b.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
+function writeOps_(ops) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -60,7 +60,7 @@ function doPost(e) {
     const at = {};
     ids.forEach((r, i) => { if (r[0]) at[String(r[0])] = i + 2; });
     const drop = [];
-    (b.ops || []).forEach(op => {
+    (ops || []).forEach(op => {
       if (op.op === 'put' && op.obj) {
         const t = op.obj;
         const row = [op.id, t.date, t.type === 'in' ? 'รายรับ' : 'รายจ่าย', text_(t.cat), Number(t.amount) || 0, text_(t.note), t.ts || 0];
@@ -73,8 +73,51 @@ function doPost(e) {
       }
     });
     drop.sort((x, y) => y - x).forEach(r => s.deleteRow(r));
-    return out_({ ok: true });
+    return { ok: true };
   } finally {
     lock.releaseLock();
   }
+}
+
+/* The app page, fetched from GitHub and cached for 10 minutes, so updates arrive by themselves. */
+function appHtml_() {
+  const c = CacheService.getScriptCache();
+  const n = Number(c.get('app_n') || 0);
+  if (n) {
+    const parts = c.getAll(Array.from({ length: n }, (_, i) => 'app_' + i));
+    if (Object.keys(parts).length === n) return Array.from({ length: n }, (_, i) => parts['app_' + i]).join('');
+  }
+  const html = UrlFetchApp.fetch(APP_SRC + '?t=' + Date.now()).getContentText('UTF-8');
+  const size = 90000, put = {};
+  let i = 0;
+  for (let k = 0; k < html.length; k += size) put['app_' + (i++)] = html.slice(k, k + size);
+  put.app_n = String(i);
+  try { c.putAll(put, 600); } catch (err) {}
+  return html;
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (!p.action && !p.key) {
+    return HtmlService.createHtmlOutput(appHtml_())
+      .setTitle('รายรับรายจ่าย')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
+      .setFaviconUrl('https://wuttinuntn-design.github.io/money-app/icon-192.png');
+  }
+  if (p.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
+  return out_(readAll_());
+}
+
+function doPost(e) {
+  let b;
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad body' }); }
+  if (b.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
+  return out_(writeOps_(b.ops));
+}
+
+/* Called by the app page when it is opened from this script's own link. Only the Sheet's owner gets through. */
+function gasApi(body) {
+  const who = Session.getActiveUser().getEmail();
+  if (!who || who !== Session.getEffectiveUser().getEmail()) return { ok: false, error: 'ไม่มีสิทธิ์' };
+  return body && body.ops ? writeOps_(body.ops) : readAll_();
 }

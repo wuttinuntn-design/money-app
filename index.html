@@ -239,7 +239,7 @@ body.art .pwa-only,body.pwa .art-only{display:none!important}
 .mini{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .mini input,.mini select{min-height:40px;border:0;border-radius:10px;background:var(--fill);padding:0 10px;font-size:16px;color:var(--ink)}
 #v-plan.mm .pm-base{display:none!important}
-[hidden]{display:none!important}
+[hidden]{display:none!important}.gas .gas-hide{display:none!important}
 .form .fr input.ovr{color:var(--acc);font-weight:600}
 .xbtn{border:0;background:none;color:var(--red);font-size:22px;min-width:36px;min-height:36px;flex:none}
 textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background:var(--fill);padding:10px;font:14px/1.4 ui-monospace,monospace;color:var(--ink)}
@@ -389,14 +389,14 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="fr"><label for="c-quick">เปิดแอปแล้วพร้อมบันทึกทันที</label><input type="checkbox" class="tog" id="c-quick"></div>
     </div>
     <p class="sub pwa-only">เปิดแอปจากหน้าจอโฮมแล้วจะขึ้นแป้นตัวเลขให้กรอกเลย</p>
-    <div class="pwa-only" id="install-box"></div>
+    <div class="pwa-only gas-hide" id="install-box"></div>
 
     <p class="sl pwa-only" style="margin-top:28px">ซิงก์กับ Google Sheets</p>
-    <div class="form pwa-only">
+    <div class="form pwa-only gas-hide">
       <div class="fr wide"><label for="c-url">ลิงก์ Apps Script</label><input type="url" id="c-url" placeholder="https://script.google.com/…/exec" autocomplete="off"><button class="btn" id="c-paste" type="button" style="flex:none">วาง</button></div>
       <div class="fr wide"><label for="c-key">รหัสลับ</label><input type="password" id="c-key" placeholder="รหัสที่ตั้งในสคริปต์" autocomplete="off"></div>
     </div>
-    <div class="pwa-only" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" id="c-connect" style="flex:1">เชื่อมต่อ</button><button class="btn" id="c-sync">ซิงก์ตอนนี้</button><button class="btn dan" id="c-off">ยกเลิก</button></div>
+    <div class="pwa-only" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri gas-hide" id="c-connect" style="flex:1">เชื่อมต่อ</button><button class="btn" id="c-sync">ซิงก์ตอนนี้</button><button class="btn dan gas-hide" id="c-off">ยกเลิก</button></div>
     <p class="sub pwa-only" id="c-msg">ยังไม่ได้เชื่อม ข้อมูลอยู่ในเครื่องนี้ ดูวิธีตั้งค่าในไฟล์ README ของแอป</p>
 
     <p class="sl" style="margin-top:28px">สำรองข้อมูล</p>
@@ -559,7 +559,9 @@ try{Object.assign(CFG,JSON.parse(localStorage.getItem(CKEY)||"{}"))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CFG))}catch(e){}};
 const loadQ=()=>{try{return JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){return[]}};
 const saveQ=q=>{try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){}};
-const sheetOn=()=>!ART&&CFG.url&&CFG.key;
+const GAS=!ART&&!!(window.google&&google.script&&google.script.run);   // served by the user's own Apps Script: no link or key needed
+const sheetOn=()=>!ART&&(GAS||!!(CFG.url&&CFG.key));
+if(GAS)document.body.classList.add("gas");
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 
 /* ---------- state ---------- */
@@ -606,6 +608,7 @@ function writeErr(e){
 /* ---------- Google Sheets sync (app mode) ---------- */
 function enqueue(op){if(!sheetOn())return;const q=loadQ();q.push(op);saveQ(q);flush()}
 async function api(body){
+  if(GAS)return new Promise((ok,no)=>google.script.run.withSuccessHandler(j=>j&&j.ok?ok(j):no(new Error(j&&j.error||"error"))).withFailureHandler(e=>no(e instanceof Error?e:new Error(String(e)))).gasApi(body||{}));
   const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CFG.key,...body})}:undefined;
   const url=body?CFG.url:CFG.url+(CFG.url.includes("?")?"&":"?")+"action=all&key="+encodeURIComponent(CFG.key);
   const r=await fetch(url,opt);const j=await r.json();
@@ -656,7 +659,7 @@ function appStart(){
   addEventListener("online",()=>{flush();pull(false)});
   addEventListener("offline",()=>setSync("warn","ออฟไลน์"+(loadQ().length?" · รอส่ง "+loadQ().length:"")));
   try{navigator.storage?.persist?.()}catch(e){}
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(!GAS&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 
 /* ---------- connect to db ---------- */
@@ -1064,7 +1067,7 @@ function go(v){
   document.querySelectorAll("nav.tabs button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(v==="plan"&&!planDirty)fillPlan();
   ANIM0=true;renderAll();ANIM0=false;scrollTo(0,0);checkBadges(false);
-  if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);
+  if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(e){}
 }
 document.querySelectorAll("nav.tabs button[data-v]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 
@@ -1211,7 +1214,7 @@ $("y-copy").addEventListener("click",async()=>{
 $("c-quick").checked=!!CFG.quick;
 $("c-quick").addEventListener("change",e=>{CFG.quick=e.target.checked;saveCfg()});
 $("c-url").value=CFG.url||"";$("c-key").value=CFG.key||"";
-if(sheetOn())$("c-msg").textContent="เชื่อมกับ Google Sheet แล้ว";
+if(sheetOn())$("c-msg").textContent=GAS?"เปิดผ่าน Apps Script ของคุณ เชื่อม Sheet ให้อัตโนมัติ":"เชื่อมกับ Google Sheet แล้ว";
 $("c-connect").addEventListener("click",async()=>{
   const url=$("c-url").value.trim(),k=$("c-key").value.trim();
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$("c-msg").textContent="ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/";return}
