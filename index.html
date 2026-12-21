@@ -404,6 +404,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
 
     <p class="sl" style="margin-top:28px">สำรองข้อมูล</p>
     <div class="form">
+      <div class="fr"><label for="ph-sel" style="flex:none">ย้อนแผน</label><select id="ph-sel" class="nodirty" style="flex:1;min-width:0;background:var(--fill);border:0;border-radius:8px;min-height:36px;padding:0 8px"></select><button class="btn" id="ph-go" type="button" style="flex:none">ใช้แผนนี้</button></div>
       <div class="fr pwa-only"><label>ดาวน์โหลดไฟล์สำรอง</label><button class="btn" id="b-down">ดาวน์โหลด</button></div>
       <div class="fr art-only"><label>คัดลอกข้อมูลทั้งหมด</label><button class="btn" id="b-copy">คัดลอก</button></div>
       <div class="fr"><span style="flex:1">กู้คืนจากไฟล์สำรอง</span><label class="btn" for="b-file" style="display:grid;place-items:center;flex:none;cursor:pointer;min-height:36px">เลือกไฟล์</label><input type="file" id="b-file" accept=".json,application/json" hidden></div>
@@ -614,7 +615,21 @@ async function delTx(id){
   if(mode==="db"){try{await txCol.doc(id).delete()}catch(e){toast(writeErr(e))}}
   else{delete local.tx[id];if(ART)local.del.push(id);saveLocal();enqueue({op:"del",id})}
 }
+/* plan history on this device (last 30 versions), to undo a bad overwrite */
+const PHKEY="upmoney.planhist.v1";
+const phLoad=()=>{try{return JSON.parse(localStorage.getItem(PHKEY)||"[]")}catch(e){return[]}};
+function phAdd(p){if(!p)return;const L=phLoad(),j=JSON.stringify(p);if(L.length&&JSON.stringify(L[L.length-1].p)===j)return;L.push({at:Date.now(),p:JSON.parse(j)});
+  while(L.length>30)L.shift();try{localStorage.setItem(PHKEY,JSON.stringify(L))}catch(e){L.splice(0,10);try{localStorage.setItem(PHKEY,JSON.stringify(L))}catch(_){}}}
+/* when two phones/tabs edit the plan, never let an older copy drop cards, loans, goals or entries the other one added */
+function mergePlan(mine,theirs){
+  const m=JSON.parse(JSON.stringify(mine));if(!theirs)return m;
+  for(const L of["cards","loans"]){const a=m[L]||[];for(const n of theirs[L]||[])if(!a.includes(n))a.push(n);if(a.length)m[L]=a}
+  for(const k of["budgets","due","rates","cardInfo"]){const o=m[k]=m[k]||{};for(const[x,v]of Object.entries(theirs[k]||{}))if(!(x in o))o[x]=v}
+  m.months=m.months||{};for(const[k,v]of Object.entries(theirs.months||{}))if(!(k in m.months))m.months[k]=v;
+  for(const L of["goals","recurring"]){const a=m[L]||[];for(const g of theirs[L]||[])if(!a.some(x=>x.id===g.id))a.push(g);if(a.length)m[L]=a}
+  return m}
 async function putPlan(p){
+  p._base=PLAN._ts||0;p._ts=Date.now();phAdd(PLAN);
   PLAN=p;renderAll();
   if(mode==="db"){try{await planDoc.set(p);return true}catch(e){toast(writeErr(e));return false}}
   else{local.plan=p;saveLocal();enqueue({op:"plan",plan:p});return true}
@@ -641,7 +656,12 @@ async function flush(){
   if(!navigator.onLine){setSync("warn","ออฟไลน์ · รอส่ง "+q.length);return}
   if(flushing)return;
   flushing=true;setSync("","กำลังซิงก์…");
-  try{const batch=q.slice(0,150);await api({ops:batch});saveQ(loadQ().slice(batch.length));flushing=false;flush()}
+  try{const batch=q.slice(0,150);
+    const po=batch.filter(o=>o.op==="plan");
+    if(po.length){const sp=(await api()).plan,last=po[po.length-1].plan;          // someone else saved the plan since we loaded it?
+      if(sp&&sp._ts&&sp._ts>(last._base||0)&&sp._ts!==last._ts){const mg=mergePlan(last,sp);mg._ts=Date.now();mg._base=sp._ts;
+        batch.forEach(o=>{if(o.op==="plan")o.plan=mg});phAdd(sp);local.plan=mg;saveLocal();if(!planDirty){PLAN=mg;if(view==="plan")fillPlan();renderAll()}}}
+    await api({ops:batch});saveQ(loadQ().slice(batch.length));flushing=false;flush()}
   catch(e){flushing=false;setSync("warn","ยังส่งไม่ได้ · รอส่ง "+loadQ().length)}
 }
 async function pull(first){
@@ -662,7 +682,7 @@ async function pull(first){
     for(const op of q){if(op.op==="put")m[op.id]=op.obj;else if(op.op==="del")delete m[op.id]}
     local.tx=m;
     const qp=q.filter(o=>o.op==="plan").pop();
-    if(qp)local.plan=qp.plan;else if(j.plan)local.plan=j.plan;
+    if(qp)local.plan=qp.plan;else if(j.plan){if(local.plan&&JSON.stringify(local.plan)!==JSON.stringify(j.plan))phAdd(local.plan);local.plan=j.plan}
     saveLocal();
     TX=new Map(Object.entries(m));
     if(local.plan){PLAN=Object.assign({income:0,save:0,goal:0,goalName:"",budgets:{}},local.plan);if(!planDirty&&view==="plan")fillPlan()}
@@ -676,6 +696,7 @@ function appStart(){
   if(sheetOn()){setSync("","กำลังซิงก์…");pull(SETUP_NEW).then(ok=>{if(SETUP_NEW&&ok)toast("ตั้งค่าซิงก์ให้แล้ว ไม่ต้องใส่อีก")})}
   else{setSync("on","เก็บในเครื่องนี้");runRecurring()}
   addEventListener("online",()=>{flush();pull(false)});
+  let lastPull=Date.now();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sheetOn()&&!planDirty&&Date.now()-lastPull>15000){lastPull=Date.now();pull(false)}});
   addEventListener("offline",()=>setSync("warn","ออฟไลน์"+(loadQ().length?" · รอส่ง "+loadQ().length:"")));
   try{navigator.storage?.persist?.()}catch(e){}
   if(!GAS&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
@@ -1113,7 +1134,7 @@ function go(v){
   view=v;$("ttl").textContent=TITLES[v];
   document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   document.querySelectorAll("nav.tabs button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(v==="plan"&&!planDirty)fillPlan();
+  if(v==="plan"&&!planDirty)fillPlan();if(v==="plan")drawPh();
   ANIM0=true;renderAll();ANIM0=false;scrollTo(0,0);checkBadges(false);
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(e){}
 }
@@ -1277,6 +1298,12 @@ $("c-paste").addEventListener("click",async()=>{try{const t=(await navigator.cli
   if(applySetup(t)){$("c-url").value=CFG.url;$("c-key").value=CFG.key;$("c-msg").textContent="กำลังเชื่อมต่อ…";const ok=await pull(true);linkBtn();if(ok)toast("ตั้งค่าซิงก์ให้แล้ว");return}const m=t.match(/https:\/\/script\.google\.com\/\S+?\/exec/);if(m){$("c-url").value=m[0];$("c-key").focus();$("c-msg").textContent="วางลิงก์แล้ว ใส่รหัสลับแล้วกด เชื่อมต่อ"}else $("c-msg").textContent="ในคลิปบอร์ดยังไม่มีลิงก์ Apps Script ลองคัดลอกลิงก์อีกครั้ง"}catch(e){$("c-msg").textContent="วางอัตโนมัติไม่ได้ แตะค้างที่ช่องลิงก์แล้วเลือก วาง"}});
 $("c-sync").addEventListener("click",()=>{if(sheetOn())pull(false);else $("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet"});
 $("c-off").addEventListener("click",()=>{setTimeout(linkBtn);CFG.url="";CFG.key="";saveCfg();saveQ([]);$("c-url").value="";$("c-key").value="";$("c-msg").textContent="ยกเลิกการเชื่อมแล้ว ข้อมูลยังอยู่ในเครื่องนี้และใน Sheet เดิม";setSync("on","เก็บในเครื่องนี้")});
+/* restore an earlier plan from this device's history */
+function drawPh(){const L=phLoad().slice().reverse(),sel=$("ph-sel");
+  sel.innerHTML=L.length?L.map((h,k)=>{const d=new Date(h.at),c=(h.p.cards||[]).length,l=(h.p.loans||[]).length;
+    return '<option value="'+k+'">'+d.getDate()+" "+MON[d.getMonth()]+" "+pad(d.getHours())+":"+pad(d.getMinutes())+" · บัตร "+c+" · สินเชื่อ "+l+'</option>'}).join(""):'<option value="">ยังไม่มีประวัติ</option>';$("ph-go").disabled=!L.length}
+$("ph-go").addEventListener("click",()=>{const L=phLoad().slice().reverse(),h=L[+$("ph-sel").value];if(!h)return;
+  const P=mergePlan(h.p,null);putPlan(P);planDirty=false;fillPlan();drawPh();toast("ใช้แผนเมื่อ "+$("ph-sel").selectedOptions[0].textContent.split(" · ")[0]+" แล้ว")});
 /* backup */
 const backup=()=>JSON.stringify({app:"upmoney",v:1,at:new Date().toISOString(),plan:PLAN,tx:Object.fromEntries(TX)});
 $("b-down").addEventListener("click",()=>{

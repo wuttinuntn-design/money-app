@@ -69,7 +69,14 @@ function writeOps_(ops) {
       } else if (op.op === 'del') {
         if (at[op.id]) { drop.push(at[op.id]); delete at[op.id]; }
       } else if (op.op === 'plan') {
-        sheet_(PLAN_SHEET, ['plan (ข้อมูลของแอป ห้ามแก้)']).getRange('A2').setValue(JSON.stringify(op.plan || {}));
+        const ps = sheet_(PLAN_SHEET, ['plan (ข้อมูลของแอป ห้ามแก้)']);
+        const prev = ps.getRange('A2').getValue();
+        ps.getRange('A2').setValue(JSON.stringify(op.plan || {}));
+        if (prev) {                       // keep the last 100 versions, so an overwrite can be undone
+          const h = sheet_('ประวัติแผน', ['เวลา', 'แผนก่อนหน้า']);
+          h.appendRow([new Date(), prev]);
+          if (h.getLastRow() > 101) h.deleteRows(2, h.getLastRow() - 101);
+        }
       }
     });
     drop.sort((x, y) => y - x).forEach(r => s.deleteRow(r));
