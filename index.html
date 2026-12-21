@@ -576,6 +576,8 @@ function planFor(y,m){
   const o=(PLAN.months||{})[mkey(y,m)]||{};
   return{income:o.income??(+PLAN.income||0),save:o.save??(+PLAN.save||0),budgets:Object.assign({},PLAN.budgets||{},o.budgets||{}),due:Object.assign({},PLAN.due||{},o.due||{})};
 }
+const rateOf=c=>{const r=(PLAN.rates||{})[c];return r==null||r===""?16:+r};   // % per year, Thai card ceiling 16%
+const estInt=(left,c)=>left>0?left*rateOf(c)/100*30/365:0;                     // rough: one month on what is left unpaid
 const totalOf=p=>{const b=Object.values(p.budgets).reduce((a,v)=>a+(+v||0),0);return b>0?b:Math.max(0,p.income-p.save)};
 const budgetTotal=(y,m)=>{if(y==null){const d=new Date();y=d.getFullYear();m=d.getMonth()}return totalOf(planFor(y,m))};
 const yearGoal=()=>{if(+PLAN.goal)return +PLAN.goal;let g=0;for(let m=0;m<12;m++)g+=planFor(yYear,m).save;return g};
@@ -714,13 +716,15 @@ function renderDebt(y,m,mt){
   const P=planFor(y,m),cs=cardsOf();
   $("debt-wrap").hidden=!cs.length;if(!cs.length)return;
   const paid={};for(const t of mt)if(t.type==="out"&&cs.includes(t.cat))paid[t.cat]=(paid[t.cat]||0)+t.amount;
-  let tf=0,tp=0;
+  let tf=0,tp=0,ti=0;
   const rows=cs.map(c=>{const full=+P.due[c]||0,plan=+P.budgets[c]||0,pd=paid[c]||0;tf+=full;tp+=pd;
     const tgt=full||plan,pct=tgt?Math.min(100,pd/tgt*100):0,left=full-pd;
     const right=full?(left>0?"เหลือ "+fmt(left):"จ่ายครบแล้ว"):"";
     const line=[full?"ยอดเต็ม "+fmt(full):"",plan?"แผนจ่าย "+fmt(plan):"","จ่ายแล้ว "+fmt(pd)].filter(Boolean).join(" · ");
-    return '<div class="row"><div class="top"><span><i class="sw" style="background:'+ccol(c)+'"></i>'+esc(c.slice(5))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--blue)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+'</div></div>'});
-  if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกบัตร</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div></div>');
+    const owe=full?full-Math.max(plan,pd):0,it=estInt(owe,c);if(it>0)ti+=it;
+    return '<div class="row"><div class="top"><span><i class="sw" style="background:'+ccol(c)+'"></i>'+esc(c.slice(5))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--blue)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div></div>'});
+  if(ti>0)rows.push('<div class="note">ดอกเบี้ยเป็นค่าประมาณ 1 เดือนจากยอดที่ค้าง ธนาคารส่วนใหญ่คิดดอกเบี้ยตั้งแต่วันที่รูดบัตรเมื่อจ่ายไม่เต็ม ของจริงจึงอาจสูงกว่านี้</div>');
+  if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกบัตร</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div>'+(ti>0?'<div class="note" style="color:var(--red)">ดอกเบี้ยรวมประมาณ '+fmt(ti)+' บาท/เดือน</div>':'')+'</div>');
   $("debt").innerHTML=rows.join("");
 }
 function txRow(t){
@@ -764,7 +768,9 @@ function budRow(c,i,val,ph,card){
 function cardRow(c,i,pv,pp,dv,dp){
   return '<div class="fr"><span style="flex:1;display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+esc(ini(c))+'</span>'+esc(c.slice(5))+'</span>'+(!pm?'<button class="xbtn" type="button" data-rm="'+esc(c.slice(5))+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>'+
   '<div class="fr" style="border-top:0;min-height:44px;padding-bottom:6px;gap:8px"><label for="pd'+i+'" class="note" style="flex:none">ยอดเต็ม</label><input type="number" inputmode="decimal" min="0" id="pd'+i+'" data-d="'+esc(c)+'" placeholder="'+esc(dp)+'" value="'+esc(dv)+'" class="'+(pm&&dv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px">'+
-  '<label for="pb'+i+'" class="note" style="flex:none">แผนจ่าย</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(pp)+'" value="'+esc(pv)+'" class="'+(pm&&pv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>';
+  '<label for="pb'+i+'" class="note" style="flex:none">แผนจ่าย</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(pp)+'" value="'+esc(pv)+'" class="'+(pm&&pv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>'+
+  (!pm?'<div class="fr" style="border-top:0;min-height:40px;padding-bottom:8px;gap:8px"><label for="pr'+i+'" class="note" style="flex:1">ดอกเบี้ย (% ต่อปี)</label><input type="number" inputmode="decimal" min="0" max="40" step="0.01" id="pr'+i+'" data-r="'+esc(c)+'" placeholder="16" value="'+esc((PLAN.rates||{})[c]??"")+'" style="flex:0 1 5em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>':'')+
+  '<div class="note" data-hint="'+esc(c)+'" style="padding:0 16px 10px"></div>';
 }
 function fillPlan(){
   const base=PLAN,o=pm?((PLAN.months||{})[pm]||{}):null,ob=o?.budgets||{};
@@ -792,6 +798,7 @@ function readPlan(){
     P.income=num("p-income")||0;P.save=num("p-save")||0;P.goal=num("p-goal")||0;P.goalName=$("p-goalname").value.trim().slice(0,60);
     const b={};document.querySelectorAll("#p-bud input,#p-cards input[data-c]").forEach(e=>{const x=+e.value;if(x>0)b[e.dataset.c]=x});P.budgets=b;
     const dd={};document.querySelectorAll("#p-cards input[data-d]").forEach(e=>{const x=+e.value;if(x>0)dd[e.dataset.d]=x});P.due=dd;
+    const rr={};document.querySelectorAll("#p-cards input[data-r]").forEach(e=>{if(e.value.trim()!=="")rr[e.dataset.r]=Math.min(40,Math.max(0,+e.value||0))});P.rates=rr;
   }else{
     const o={};const inc=num("p-income"),sv=num("p-save");if(inc!=null)o.income=inc;if(sv!=null)o.save=sv;
     const b={};document.querySelectorAll("#p-bud input,#p-cards input[data-c]").forEach(e=>{if(e.value.trim()!=="")b[e.dataset.c]=Math.max(0,+e.value||0)});
@@ -804,12 +811,19 @@ function readPlan(){
 }
 function planPreview(){
   const P=readPlan(),save=PLAN;PLAN=P;
-  const y=pm?pmY:new Date().getFullYear(),m=pm?pmM:new Date().getMonth(),D=dim(y,m),p=planFor(y,m);
+  const y=pm?pmY:new Date().getFullYear(),m=pm?pmM:new Date().getMonth(),D=dim(y,m),p=pm?planFor(y,m):{income:+P.income||0,save:+P.save||0,budgets:P.budgets||{},due:P.due||{}};
   const bs=Object.values(p.budgets).reduce((a,v)=>a+(+v||0),0),spend=totalOf(p);
   const g=yearGoal();PLAN=save;
   $("p-spend").textContent=fmt(spend);$("p-day").textContent=fmt(spend/D);
   $("p-year").textContent=fmt(g);
   const card=cardsOf().reduce((a,c)=>a+(+p.budgets[c]||0),0);
+  {const sv=PLAN;PLAN=P;
+   document.querySelectorAll("#p-cards [data-hint]").forEach(el=>{const c=el.dataset.hint,full=+p.due[c]||0,pl=+p.budgets[c]||0;
+    if(!full){el.textContent="";return}
+    const left=full-pl,mn=full*0.08;
+    el.textContent="ขั้นต่ำ 8% ≈ "+fmt(mn)+(pl&&pl<mn?" (แผนจ่ายต่ำกว่าขั้นต่ำ)":"")+(left>0&&pl?" · ค้าง "+fmt(left)+" ดอกเบี้ยประมาณ "+fmt(estInt(left,c))+"/เดือน":pl>=full?" · จ่ายเต็ม ไม่มีดอกเบี้ย":"");
+    el.style.color=pl&&pl<mn?"var(--red)":""});
+   PLAN=sv}
   let msg=bs>0?"รวมงบ"+(pm?"เดือนนี้ ":"ทุกหมวด ")+fmt(bs)+" บาท"+(card?" (หนี้บัตร "+fmt(card)+")":""):"";
   if(bs>0&&p.income>0){const rest=p.income-bs;msg+=rest>=0?" · เหลือออมได้ "+fmt(rest)+" บาท":" · เกินรายรับ "+fmt(-rest)+" บาท";
     if(p.save&&rest<p.save)msg+=" (ต่ำกว่าเป้าออม "+fmt(p.save)+")"}
