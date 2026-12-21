@@ -22,12 +22,21 @@
 --grn:light-dark(#248a3d,#30d158);--ref:light-dark(#8e8e93,#8e8e93);
 --c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
 --c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263);--c0:light-dark(#8e8e93,#636366);
---bar:light-dark(rgba(249,249,249,.82),rgba(22,22,24,.82));--acc:var(--blue);--orange:light-dark(#c75f00,#ff9f0a);
+--bar:light-dark(rgba(249,249,249,.82),rgba(22,22,24,.82));--acc:var(--blue);--on-acc:#fff;--orange:light-dark(#c75f00,#ff9f0a);
 --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-pal=mint]{--acc:light-dark(#00866a,#30d5a8);--bg:light-dark(#edf6f2,#000);--fill:light-dark(#dcebe5,#2c2c2e)}
 :root[data-pal=sunset]{--acc:light-dark(#e2461f,#ff7a52);--bg:light-dark(#fbf0ea,#000);--fill:light-dark(#f1e0d7,#2c2c2e)}
 :root[data-pal=lavender]{--acc:light-dark(#6a4ce2,#a594ff);--bg:light-dark(#f2effa,#000);--fill:light-dark(#e3def4,#2c2c2e)}
+:root[data-pal=aurora]{--acc:light-dark(#6b4eff,#a594ff);--grad:linear-gradient(160deg,light-dark(#ece6ff,#1d1240) 0%,light-dark(#f4eefc,#151034) 45%,light-dark(#dff5f3,#06303a) 100%);--card:light-dark(rgba(255,255,255,.62),rgba(36,28,66,.55));--card2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.06));--fill:light-dark(rgba(107,78,255,.10),rgba(255,255,255,.09));--sep:light-dark(rgba(60,40,120,.12),rgba(255,255,255,.10));--bar:light-dark(rgba(246,242,255,.7),rgba(20,14,44,.7))}
+:root[data-pal=ocean]{--acc:light-dark(#0071b0,#4cc3ff);--grad:linear-gradient(170deg,light-dark(#e3f4ff,#03263b) 0%,light-dark(#eef8ff,#04304a) 50%,light-dark(#d9e6ff,#081a45) 100%);--card:light-dark(rgba(255,255,255,.6),rgba(10,40,70,.55));--card2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.06));--fill:light-dark(rgba(0,113,176,.10),rgba(255,255,255,.09));--sep:light-dark(rgba(0,60,110,.12),rgba(255,255,255,.10));--bar:light-dark(rgba(238,248,255,.7),rgba(4,30,50,.7))}
+:root[data-pal=graphite]{color-scheme:dark!important;--acc:#c6f432;--on-acc:#0d0f10;--bg:#0d0f10;--card:#17191b;--card2:#1f2224;--fill:#26292c;--sep:#2c3033;--bar:rgba(13,15,16,.85);--mute:#9a9fa3;--grn:#c6f432}
+:root[data-pal=sand]{--acc:light-dark(#55764f,#9cbf8f);--bg:light-dark(#f4eee3,#1a1915);--card:light-dark(#fffaf2,#24221d);--card2:light-dark(#f4eee3,#2d2a24);--fill:light-dark(#e9e1d1,#302d27);--sep:light-dark(#e0d6c2,#3a362e);--bar:light-dark(rgba(244,238,227,.85),rgba(26,25,21,.85));--mute:light-dark(#6f6757,#a59d8c)}
+:root[data-pal=aurora] body,:root[data-pal=ocean] body{background:transparent}
+:root[data-pal=aurora],:root[data-pal=ocean]{background:light-dark(#f4f0ff,#0d0a24)}
+:root[data-pal=aurora] body::before,:root[data-pal=ocean] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--grad)}
+:root[data-pal=aurora] :is(.card,.trio,.sum3,.form,ul.tx,.empty,.amtbox,.btn:not(.pri)),:root[data-pal=ocean] :is(.card,.trio,.sum3,.form,ul.tx,.empty,.amtbox,.btn:not(.pri)){-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 24px rgba(40,30,90,.08)}
+:root[data-pal=aurora] #sheet,:root[data-pal=ocean] #sheet{background:var(--grad)}
 :root[data-pal=midnight]{color-scheme:dark!important;--acc:#6c9dff;--bg:#0a0f1f;--card:#131a2e;--card2:#1b2440;--fill:#232d4c;--sep:#2b375a;--bar:rgba(10,15,31,.85);--mute:#9aa3bd}
 .themes{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px}
 .themes button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute);min-width:56px}
@@ -111,7 +120,7 @@ ul.tx li button.fg:active{background:var(--fill)}
 .ctrl{display:flex;gap:8px;align-items:center}
 .ctrl .mon{flex:1;text-align:center;font-weight:600;font-size:17px}
 .btn{border:0;background:var(--card);color:var(--acc);border-radius:12px;min-height:44px;padding:0 16px;font-weight:500}
-.btn.pri{background:var(--acc);color:#fff;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--on-acc);font-weight:600}
 .btn.dan{color:var(--red)}
 .btn.sq{width:44px;padding:0;font-size:22px;border-radius:50%}
 .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
@@ -142,7 +151,7 @@ nav.tabs button{border:0;background:none;min-height:52px;display:flex;flex-direc
 nav.tabs button.on{color:var(--acc)}
 nav.tabs svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs .add span{width:50px;height:50px;border-radius:50%;background:var(--acc);display:grid;place-items:center;box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 40%,transparent)}
-nav.tabs .add svg{width:26px;height:26px;stroke:#fff;stroke-width:2.6}
+nav.tabs .add svg{width:26px;height:26px;stroke:var(--on-acc);stroke-width:2.6}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9;display:none}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:14px 14px 0 0;max-height:94vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1);max-width:720px;margin:0 auto}
 #sheet.open{transform:none}#scrim.open{display:block}
@@ -157,7 +166,7 @@ nav.tabs .add svg{width:26px;height:26px;stroke:#fff;stroke-width:2.6}
 #amount.out{color:var(--red)}#amount.in{color:var(--grn)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
 .chips button{border:0;background:var(--card);border-radius:18px;min-height:38px;padding:0 14px;font-size:15px;display:flex;align-items:center;gap:6px}
-.chips button.on{background:var(--acc);color:#fff}
+.chips button.on{background:var(--acc);color:var(--on-acc)}
 .sl{font-size:13px;color:var(--mute);margin:14px 4px 6px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:light-dark(rgba(30,30,32,.92),rgba(235,235,240,.95));color:light-dark(#fff,#000);padding:10px 16px;border-radius:14px;z-index:11;display:none;align-items:center;gap:12px;font-size:15px;max-width:calc(100% - 32px);backdrop-filter:blur(10px)}
 #toast.on{display:flex}#toast button{border:0;background:none;color:light-dark(#0a84ff,#007aff);font-weight:600;min-height:36px}
@@ -447,10 +456,22 @@ const IC={"อาหาร":"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.5 2-2.
 "เงินเดือน":"M4 8h16v11H4zM9 8V5h6v3M4 13h16","งานเสริม":"M5 6h14v9H5zM3 18h18","ขายของ":"M3 12V4h8l9 9-8 8zM7.5 7.5h.01",
 "ดอกเบี้ย/ปันผล":"M3 17l6-6 4 4 8-8M15 7h6v6","ได้รับ":"M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3-5 0M12 7c1-3 5-3 5 0"};
 const IC_CARD="M3 6h18v12H3zM3 10h18M7 15h3",IC_MORE="M6 12h.01M12 12h.01M18 12h.01";
-const icon=(c,t)=>'<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(IC[c]||(String(c).startsWith("บัตร ")?IC_CARD:IC_MORE))+'"/></svg>';
+/* bank badges: brand colour + short name (no logo files) */
+const BANKS={kbank:["KBank","KB","#138f2d","#fff",/kbank|kasikorn|กสิกร/i],scb:["SCB","SCB","#4e2a84","#fff",/scb|ไทยพาณิชย์/i],
+cardx:["CardX","CX","#1f1235","#fff",/card\s?x|การ์ดเอ็กซ์/i],ktc:["KTC","KTC","#d6001c","#fff",/ktc|เคทีซี/i],
+bbl:["กรุงเทพ","BBL","#1e4598","#fff",/bbl|bangkok\s?bank|กรุงเทพ|บัวหลวง/i],bay:["กรุงศรี","KS","#ffd400","#4b3e36",/krungsri|กรุงศรี|\bbay\b|first\s?choice/i],
+ktb:["กรุงไทย","KTB","#00a6e6","#fff",/ktb|krungthai|กรุงไทย/i],ttb:["ttb","ttb","#0b3dbd","#fff",/ttb|tmb|ทีทีบี|ธนชาต|thanachart/i],
+uob:["UOB","UOB","#0a2f7a","#fff",/uob|ยูโอบี/i],citi:["Citi","citi","#056dae","#fff",/citi|ซิตี้/i],
+gsb:["ออมสิน","GSB","#eb198d","#fff",/gsb|ออมสิน/i],aeon:["AEON","AEON","#b5007f","#fff",/aeon|อิออน/i],
+cimb:["CIMB","CIMB","#ec1c24","#fff",/cimb|ซีไอเอ็มบี/i],kkp:["KKP","KKP","#3c2a6e","#fff",/kkp|เกียรตินาคิน/i]};
+const bankKey=n=>{for(const k in BANKS)if(BANKS[k][4].test(n))return k;return null};
+const bankOf=c=>{if(!String(c).startsWith("บัตร "))return null;const b=((PLAN.cardInfo||{})[c]||{}).bank;
+  if(b==="none")return null;const k=b&&BANKS[b]?b:bankKey(c.slice(5));return k?BANKS[k]:null};
+const icon=(c,t)=>{const b=bankOf(c);if(b){const n=b[1].length;return '<b aria-hidden="true" style="color:'+b[3]+';font-size:'+(n<=2?".86em":n===3?".7em":".58em")+';font-weight:800;letter-spacing:-.02em;line-height:1">'+b[1]+'</b>'}
+  return '<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(IC[c]||(String(c).startsWith("บัตร ")?IC_CARD:IC_MORE))+'"/></svg>'};
 const cardsOf=()=>(PLAN.cards||[]).map(cardCat);
 const catsOf=t=>t==="in"?CATS.in:[...CATS.out.slice(0,-1),...cardsOf(),CATS.out[CATS.out.length-1]];
-const ccol=(c,type)=>type==="in"?"var(--grn)":"var("+(CCOL[c]||"--c0")+")";
+const ccol=(c,type)=>{if(type==="in")return"var(--grn)";const b=bankOf(c);return b?b[2]:"var("+(CCOL[c]||"--c0")+")"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -793,7 +814,7 @@ function renderDebt(y,m,mt){
     const right=full?(left>0?"เหลือ "+fmt(left):"จ่ายครบแล้ว"):"";
     const line=[full?"ยอดเต็ม "+fmt(full):"",plan?"แผนจ่าย "+fmt(plan):"","จ่ายแล้ว "+fmt(pd)].filter(Boolean).join(" · ");
     const owe=full?full-Math.max(plan,pd):0,it=estInt(owe,c);if(it>0)ti+=it;
-    return '<div class="row"><div class="top"><span><i class="sw" style="background:'+ccol(c)+'"></i>'+esc(c.slice(5))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div></div>'});
+    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(c.slice(5))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div></div>'});
   if(ti>0)rows.push('<div class="note">ดอกเบี้ยเป็นค่าประมาณ ของจริงอาจสูงกว่า</div>');
   if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกบัตร</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div>'+(ti>0?'<div class="note" style="color:var(--red)">ดอกเบี้ยรวมประมาณ '+fmt(ti)+' บาท/เดือน</div>':'')+'</div>');
   $("debt").innerHTML=rows.join("");
@@ -841,7 +862,8 @@ function cardRow(c,i,pv,pp,dv,dp){
   '<div class="fr" style="border-top:0;min-height:44px;padding-bottom:6px;gap:8px"><label for="pd'+i+'" class="note" style="flex:none">ยอดเต็ม</label><input type="number" inputmode="decimal" min="0" id="pd'+i+'" data-d="'+esc(c)+'" placeholder="'+esc(dp)+'" value="'+esc(dv)+'" class="'+(pm&&dv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px">'+
   '<label for="pb'+i+'" class="note" style="flex:none">แผนจ่าย</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(pp)+'" value="'+esc(pv)+'" class="'+(pm&&pv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>'+
   (!pm?(()=>{const ci=(PLAN.cardInfo||{})[c]||{},st='background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px';
-    return '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pa'+i+'" class="note" style="flex:1">หนี้คงเหลือทั้งหมด</label><input type="number" inputmode="decimal" min="0" id="pa'+i+'" data-bal="'+esc(c)+'" placeholder="0" value="'+esc(ci.balance??"")+'" style="flex:0 1 7em;'+st+'"></div>'+
+    const bk=ci.bank||"";return '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pk'+i+'" class="note" style="flex:1">ธนาคาร</label><select id="pk'+i+'" data-bank="'+esc(c)+'" style="flex:0 1 10em;'+st+'"><option value="">'+(bankKey(c.slice(5))?BANKS[bankKey(c.slice(5))][0]+" · ออโต้":"อัตโนมัติ")+'</option>'+Object.keys(BANKS).map(k=>'<option value="'+k+'"'+(bk===k?" selected":"")+'>'+BANKS[k][0]+'</option>').join("")+'<option value="none"'+(bk==="none"?" selected":"")+'>ไม่ใช้ป้าย</option></select></div>'+
+    '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pa'+i+'" class="note" style="flex:1">หนี้คงเหลือทั้งหมด</label><input type="number" inputmode="decimal" min="0" id="pa'+i+'" data-bal="'+esc(c)+'" placeholder="0" value="'+esc(ci.balance??"")+'" style="flex:0 1 7em;'+st+'"></div>'+
     '<div class="fr" style="border-top:0;min-height:40px;gap:8px"><label for="pc'+i+'" class="note" style="flex:none">ตัดรอบวันที่</label><input type="number" inputmode="numeric" min="1" max="31" id="pc'+i+'" data-cut="'+esc(c)+'" placeholder="–" value="'+esc(ci.cutDay??"")+'" style="flex:1 1 3em;'+st+'"><label for="pq'+i+'" class="note" style="flex:none">ครบกำหนดวันที่</label><input type="number" inputmode="numeric" min="1" max="31" id="pq'+i+'" data-due="'+esc(c)+'" placeholder="–" value="'+esc(ci.dueDay??"")+'" style="flex:1 1 3em;'+st+'"></div>'})():'')+
   (!pm?'<div class="fr" style="border-top:0;min-height:40px;padding-bottom:8px;gap:8px"><label for="pr'+i+'" class="note" style="flex:1">ดอกเบี้ย (% ต่อปี)</label><input type="number" inputmode="decimal" min="0" max="40" step="0.01" id="pr'+i+'" data-r="'+esc(c)+'" placeholder="16" value="'+esc((PLAN.rates||{})[c]??"")+'" style="flex:0 1 5em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>':'')+
   '<div class="note" data-hint="'+esc(c)+'" style="padding:0 16px 10px"></div>';
@@ -878,6 +900,7 @@ function readPlan(){
     document.querySelectorAll("#p-cards input[data-bal]").forEach(e=>{const c=e.dataset.bal;ci[c]=ci[c]||{};if(e.value.trim()!=="")ci[c].balance=Math.max(0,+e.value||0)});
     document.querySelectorAll("#p-cards input[data-cut]").forEach(e=>{const c=e.dataset.cut;ci[c]=ci[c]||{};const d=dayv(e.value);if(d)ci[c].cutDay=d});
     document.querySelectorAll("#p-cards input[data-due]").forEach(e=>{const c=e.dataset.due;ci[c]=ci[c]||{};const d=dayv(e.value);if(d)ci[c].dueDay=d});
+    document.querySelectorAll("#p-cards select[data-bank]").forEach(e=>{const c=e.dataset.bank;ci[c]=ci[c]||{};if(e.value)ci[c].bank=e.value});
     P.cardInfo=ci;
     const pb=$("po-budget").value.trim();P.payoffBudget=pb===""?null:Math.max(0,+pb||0);P.payoffMode=PO_MODE;
   }else{
@@ -1106,7 +1129,7 @@ $("l-next").addEventListener("click",()=>{let[y,m]=lMonth;m++;if(m>11){m=0;y++}l
 $("l-q").addEventListener("input",renderList);
 $("l-f").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lFilter=b.dataset.f;$("l-f").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderList()});
 
-$("v-plan").addEventListener("input",e=>{if(e.target.matches("input")&&!e.target.closest(".pwa-only,.art-only,details,.nodirty,#themes")&&e.target.id!=="card-new"&&e.target.type!=="file"){planDirty=true;$("p-msg").textContent="ยังไม่ได้บันทึก";planPreview();snap()}});
+$("v-plan").addEventListener("input",e=>{if(e.target.matches("input,select")&&!e.target.closest(".pwa-only,.art-only,details,.nodirty,#themes")&&e.target.id!=="card-new"&&e.target.type!=="file"){planDirty=true;$("p-msg").textContent="ยังไม่ได้บันทึก";planPreview();snap()}});
 $("p-saveb").addEventListener("click",async()=>{
   const ok=await putPlan(readPlan());
   if(ok){planDirty=false;$("p-msg").textContent="บันทึกแผนแล้ว";toast(pm?"บันทึกแผน"+MONF[pmM]+"แล้ว":"บันทึกแผนหลักแล้ว");fillPlan();snap()}
@@ -1171,9 +1194,10 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 /* ---------- themes ---------- */
-const THEMES=[["blue","ฟ้า iOS","#007aff"],["mint","มิ้นต์","#00a37a"],["sunset","ซันเซ็ต","#f2552c"],["lavender","ลาเวนเดอร์","#7a5af5"],["midnight","มิดไนต์","#0a0f1f"]];
+const THEMES=[["aurora","ออโรร่า","linear-gradient(135deg,#8f7bff,#4fd1c5)"],["graphite","กราไฟต์","linear-gradient(135deg,#17191b 55%,#c6f432 55%)"],["sand","แซนด์","linear-gradient(135deg,#f4eee3 55%,#55764f 55%)"],["ocean","โอเชียน","linear-gradient(135deg,#4cc3ff,#1d4ed8)"],
+["blue","ฟ้า iOS","#007aff"],["mint","มิ้นต์","#00a37a"],["sunset","ซันเซ็ต","#f2552c"],["lavender","ลาเวนเดอร์","#7a5af5"],["midnight","มิดไนต์","linear-gradient(135deg,#0a0f1f 50%,#6c9dff 50%)"]];
 function applyTheme(t){if(!THEMES.some(x=>x[0]===t))t="blue";if(t==="blue")document.documentElement.removeAttribute("data-pal");else document.documentElement.setAttribute("data-pal",t);
-  $("themes").innerHTML=THEMES.map(([k,n,c])=>'<button type="button" data-th="'+k+'" class="'+(k===t?"on":"")+'" aria-pressed="'+(k===t)+'"><i style="background:'+(k==="midnight"?"linear-gradient(135deg,#0a0f1f 50%,#6c9dff 50%)":c)+'"></i>'+n+'</button>').join("")}
+  $("themes").innerHTML=THEMES.map(([k,n,c])=>'<button type="button" data-th="'+k+'" class="'+(k===t?"on":"")+'" aria-pressed="'+(k===t)+'"><i style="background:'+c+'"></i>'+n+'</button>').join("")}
 applyTheme(CFG.theme);
 $("themes").addEventListener("click",e=>{const b=e.target.closest("button[data-th]");if(!b)return;CFG.theme=b.dataset.th;saveCfg();applyTheme(CFG.theme);renderAll()});
 
