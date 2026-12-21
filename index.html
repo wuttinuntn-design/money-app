@@ -672,7 +672,7 @@ function appStart(){
   addEventListener("online",()=>{flush();pull(false)});
   addEventListener("offline",()=>setSync("warn","ออฟไลน์"+(loadQ().length?" · รอส่ง "+loadQ().length:"")));
   try{navigator.storage?.persist?.()}catch(e){}
-  if(!GAS&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(!GAS&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
 }
 
 /* ---------- connect to db ---------- */
