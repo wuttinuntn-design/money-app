@@ -133,6 +133,13 @@ button:active .ico{transform:scale(.84) rotate(-6deg)}
 .btn.pri{background:var(--acc);color:var(--on-acc);font-weight:600}
 .btn.dan{color:var(--red)}
 .btn.sq{width:44px;padding:0;font-size:22px;border-radius:50%}
+.alloc{margin-top:12px;background:var(--card);border-radius:16px;padding:14px 16px 6px}
+.abar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--fill);margin-bottom:8px}
+.abar span{display:block;height:100%;min-width:0}.abar span:last-child{border-radius:0 6px 6px 0}.abar span:first-child{border-radius:6px 0 0 6px}
+.arow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.arow+.arow{border-top:1px solid var(--sep)}
+.arow i{width:10px;height:10px;border-radius:3px;flex:none}.arow i.left{background:repeating-linear-gradient(135deg,var(--mute) 0 2px,transparent 2px 4px);outline:1px solid var(--mute);outline-offset:-1px}
+.arow span{flex:1}.arow small{color:var(--mute);font-size:12px;margin-inline-start:4px}.arow b{font-variant-numeric:tabular-nums}
+.arow.over i.left{background:var(--red);outline:0}.arow.over b{color:var(--red)}
 .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .sum3 div{padding:12px 14px}.sum3 div+div{border-inline-start:1px solid var(--sep)}
 .sum3 small{display:block;font-size:13px;color:var(--mute)}.sum3 b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -343,10 +350,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="fr"><label for="p-income">รายรับต่อเดือน</label><input type="number" inputmode="decimal" id="p-income" min="0" placeholder="30,000"></div>
       <div class="fr"><label for="p-save">เก็บออมต่อเดือน</label><input type="number" inputmode="decimal" id="p-save" min="0" placeholder="5,000"></div>
     </div>
-    <div class="sum3">
-      <div><small>งบรวม/เดือน</small><b id="p-spend">0</b></div>
-      <div><small>งบ/วัน</small><b id="p-day">0</b></div>
-      <div><small>ออมทั้งปี</small><b id="p-year">0</b></div>
+    <div class="alloc">
+      <div class="abar" id="p-abar" aria-hidden="true"></div>
+      <div class="arow"><i style="background:var(--grn)"></i><span>ออม</span><b id="p-asave">0</b></div>
+      <div class="arow"><i style="background:var(--acc)"></i><span>วางแผนแล้ว <small>งบ/วัน <span id="p-day">0</span></small></span><b id="p-spend">0</b></div>
+      <div class="arow" id="p-leftrow"><i class="left"></i><span id="p-leftlbl">ยังไม่จัดสรร</span><b id="p-left">0</b></div>
     </div>
     <p class="sub" id="p-spendnote"></p>
     <p class="sl" style="margin-top:24px">บัตรเครดิต / สินเชื่อ (ยอดที่ต้องจ่ายต่อเดือน)</p>
@@ -877,7 +885,7 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?"เดือนนี้ใช้เกินงบแล้ว":left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = งบที่เหลือ ÷ '+daysLeft+' วันที่เหลือ</span>';
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = งบที่เหลือ ÷ '+daysLeft+' วันที่เหลือ'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · ยังไม่จัดสรร "+baht(un):""})()+'</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
@@ -1052,9 +1060,12 @@ function planPreview(){
   const bs=Object.values(p.budgets).reduce((a,v)=>a+(+v||0),0),spend=totalOf(p);
   const g=yearGoal();PLAN=save;
   $("p-spend").textContent=fmt(spend);$("p-day").textContent=fmt(spend/D);
-  {const cap=(+p.income||0)-(+p.save||0),over=bs>0&&p.income>0&&spend>cap;$("p-spend").style.color=over?"var(--red)":"";
-   $("p-spendnote").innerHTML=bs>0?"งบรวม = งบทุกหมวด + จ่ายบัตร/ค่างวด"+(p.income>0?" · รายรับ − ออม = "+fmt(cap)+(over?' · <b style="color:var(--red)">เกิน '+fmt(spend-cap)+"</b>":" · เหลือ "+fmt(cap-spend)):""):p.income>0?"ยังไม่ได้ตั้งงบหมวด เลยใช้ รายรับ − ออม":""}
-  $("p-year").textContent=fmt(g);
+  {const inc=+p.income||0,sv=+p.save||0,left=inc-sv-spend,over=left<0;
+   $("p-asave").textContent=fmt(sv);$("p-left").textContent=fmt(Math.abs(left));
+   $("p-leftlbl").textContent=over?"เกินรายรับ":"ยังไม่จัดสรร";$("p-leftrow").classList.toggle("over",over);
+   const tot=Math.max(inc,sv+spend)||1,w=v=>(Math.max(0,v)/tot*100).toFixed(2)+"%";
+   $("p-abar").innerHTML='<span style="width:'+w(sv)+';background:var(--grn)"></span><span style="width:'+w(Math.min(spend,Math.max(0,inc-sv)||spend))+';background:var(--acc)"></span>'+(over?'<span style="width:'+w(-left)+';background:var(--red)"></span>':'');
+   $("p-spendnote").textContent=inc>0?"รายรับ "+fmt(inc)+" = ออม + วางแผนแล้ว + "+(over?"(เกิน)":"ยังไม่จัดสรร")+" · ออมทั้งปี "+fmt(g):"ใส่รายรับเพื่อดูว่าเหลือเงินยังไม่จัดสรรเท่าไร"}
   const card=cardsOf().reduce((a,c)=>a+(+p.budgets[c]||0),0);
   {const sv=PLAN;PLAN=P;
    document.querySelectorAll("#p-cards [data-hint]").forEach(el=>{const c=el.dataset.hint,full=+p.due[c]||0,pl=+p.budgets[c]||0;
