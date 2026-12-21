@@ -649,9 +649,14 @@ async function api(body){
   if(GAS)return new Promise((ok,no)=>google.script.run.withSuccessHandler(j=>j&&j.ok?ok(j):no(new Error(j&&j.error||"error"))).withFailureHandler(e=>no(e instanceof Error?e:new Error(String(e)))).gasApi(body||{}));
   const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CFG.key,...body})}:undefined;
   const url=body?CFG.url:CFG.url+(CFG.url.includes("?")?"&":"?")+"action=all&key="+encodeURIComponent(CFG.key);
-  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);   // a request that hangs (phone asleep) must not block syncing forever
-  let r;try{r=await fetch(url,{...(opt||{}),signal:ac.signal})}catch(e){throw new Error(e.name==="AbortError"?"หมดเวลา":e.message)}finally{clearTimeout(tm)}
-  const j=await r.json();
+  const get=async u=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);   // a request that hangs (phone asleep) must not block syncing forever
+    try{const r=await fetch(u,u===url?{...(opt||{}),signal:ac.signal}:{signal:ac.signal});return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"หมดเวลา":e.message)}finally{clearTimeout(tm)}};
+  let j;
+  try{j=await get(url)}
+  catch(e){                          // some browsers drop Apps Script's POST redirect: send the same write as a GET
+    const g=body&&CFG.url+(CFG.url.includes("?")?"&":"?")+"key="+encodeURIComponent(CFG.key)+"&ops="+encodeURIComponent(JSON.stringify(body.ops||[]));
+    if(!g||g.length>7500)throw e;
+    j=await get(g)}
   if(!j.ok)throw new Error(j.error||"error");return j;
 }
 let flushing=false;
@@ -664,7 +669,7 @@ async function flush(){
   if(!navigator.onLine){setSync("warn","ออฟไลน์ · รอส่ง "+q.length);return}
   if(flushing)return;
   flushing=true;setSync("","กำลังซิงก์…");
-  try{const batch=q.slice(0,150);
+  try{const batch=q.slice(0,20);
     const po=batch.filter(o=>o.op==="plan");
     if(po.length){const sp=(await api()).plan,last=po[po.length-1].plan;          // someone else saved the plan since we loaded it?
       if(sp&&sp._ts&&sp._ts>(last._base||0)&&sp._ts!==last._ts){const mg=mergePlan(last,sp);mg._ts=Date.now();mg._base=sp._ts;

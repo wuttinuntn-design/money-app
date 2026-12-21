@@ -136,6 +136,9 @@ function doGet(e) {
       .setFaviconUrl('https://wuttinuntn-design.github.io/money-app/icon-192.png');
   }
   if (p.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
+  if (p.ops) {                      // writes sent as GET, for browsers where the POST does not get through
+    try { return out_(writeOps_(JSON.parse(p.ops))); } catch (err) { return out_({ ok: false, error: 'Apps Script: ' + err.message }); }
+  }
   const r = readAll_(); r.v = 3;
   return out_(r);
 }
