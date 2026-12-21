@@ -355,7 +355,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <p class="sl" style="margin-top:24px">แผนปลดหนี้</p>
       <div class="card">
         <div class="seg" id="po-seg"><button data-s="aval" class="on">ดอกเบี้ยสูงก่อน</button><button data-s="snow">ยอดน้อยก่อน</button></div>
-        <div class="mini" style="margin-top:12px"><label for="po-budget" style="flex:1">งบจ่ายหนี้ทุกบัตรต่อเดือน</label><input type="number" inputmode="decimal" min="0" id="po-budget" style="width:8em;text-align:end"></div>
+        <div class="mini" style="margin-top:12px"><label for="po-budget" style="flex:1">งบจ่ายหนี้ทุกก้อนต่อเดือน</label><input type="number" inputmode="decimal" min="0" id="po-budget" style="width:8em;text-align:end"></div>
         <div id="po-out" style="margin-top:12px"></div>
       </div>
     </div>
@@ -1447,8 +1447,8 @@ function payChart(r,fin){
   let g="";
   idx.forEach((i,j)=>{let y=base;const x=j*slot+(slot-bw)/2;
     r.order.forEach((c,k)=>{const v=H[i][k];if(v<=0)return;const h=v/mx*(base-top);y-=h;
-      g+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.5,h-1).toFixed(1)+'" rx="2" fill="'+ccol(c)+'"><title>'+esc(fin(i+1))+' · '+esc(dname(c))+' '+fmt(v)+'</title></rect>'});
-    if(j===0||j===n-1||j===Math.floor(n/2))g+='<text x="'+(j*slot+slot/2).toFixed(1)+'" y="'+(Hh-3)+'" text-anchor="middle">'+(i===0?"ตอนนี้":esc(fin(i+1)))+'</text>'});
+      g+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.5,h-1).toFixed(1)+'" rx="2" fill="'+ccol(c)+'"><title>'+esc(i?fin(i):"ตอนนี้")+' · '+esc(dname(c))+' '+fmt(v)+'</title></rect>'});
+    if(j===0||j===n-1||j===Math.floor(n/2))g+='<text x="'+(j*slot+slot/2).toFixed(1)+'" y="'+(Hh-3)+'" text-anchor="middle">'+(i===0?"ตอนนี้":esc(fin(i)))+'</text>'});
   const fx=(n-1)*slot+slot/2;
   g+='<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="var(--sep)"/>'+
     '<g transform="translate('+(fx-7).toFixed(1)+','+(base-22)+')"><path d="M2 22V2M2 2h12l-3 4.5 3 4.5H2" fill="var(--grn)" fill-opacity=".25" stroke="var(--grn)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>';
