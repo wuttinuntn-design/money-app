@@ -649,7 +649,9 @@ async function api(body){
   if(GAS)return new Promise((ok,no)=>google.script.run.withSuccessHandler(j=>j&&j.ok?ok(j):no(new Error(j&&j.error||"error"))).withFailureHandler(e=>no(e instanceof Error?e:new Error(String(e)))).gasApi(body||{}));
   const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CFG.key,...body})}:undefined;
   const url=body?CFG.url:CFG.url+(CFG.url.includes("?")?"&":"?")+"action=all&key="+encodeURIComponent(CFG.key);
-  const r=await fetch(url,opt);const j=await r.json();
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);   // a request that hangs (phone asleep) must not block syncing forever
+  let r;try{r=await fetch(url,{...(opt||{}),signal:ac.signal})}catch(e){throw new Error(e.name==="AbortError"?"หมดเวลา":e.message)}finally{clearTimeout(tm)}
+  const j=await r.json();
   if(!j.ok)throw new Error(j.error||"error");return j;
 }
 let flushing=false;
