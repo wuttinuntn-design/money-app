@@ -393,7 +393,7 @@ const TITLES={today:"วันนี้",list:"รายการ",plan:"แผ�
 const ART=!!window.claude?.use;                 // running inside claude.ai
 document.body.classList.add(ART?"art":"pwa");
 const CKEY="upmoney.cfg.v1",QKEY="upmoney.queue.v1";
-let CFG={url:"https://script.google.com/macros/s/AKfycbyoNE6bz2ZLVVM7HOa9e7CWrd3PgCy3O-HM8ANgjtbK0E9KUOpwtMWQkIpTkmLTiloGBg/exec",key:"5410",quick:true};
+let CFG={url:"",key:"",quick:true};   // set in the app (Plan tab); never put the key in this file
 try{Object.assign(CFG,JSON.parse(localStorage.getItem(CKEY)||"{}"))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CFG))}catch(e){}};
 const loadQ=()=>{try{return JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){return[]}};
