@@ -647,19 +647,15 @@ function writeErr(e){
 function enqueue(op){if(!sheetOn())return;const q=loadQ();q.push(op);saveQ(q);flush()}
 async function api(body){
   if(GAS)return new Promise((ok,no)=>google.script.run.withSuccessHandler(j=>j&&j.ok?ok(j):no(new Error(j&&j.error||"error"))).withFailureHandler(e=>no(e instanceof Error?e:new Error(String(e)))).gasApi(body||{}));
-  const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:CFG.key,...body})}:undefined;
-  const url=body?CFG.url:CFG.url+(CFG.url.includes("?")?"&":"?")+"action=all&key="+encodeURIComponent(CFG.key);
-  const get=async u=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);   // a request that hangs (phone asleep) must not block syncing forever
-    try{const r=await fetch(u,u===url?{...(opt||{}),signal:ac.signal}:{signal:ac.signal});return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"หมดเวลา":e.message)}finally{clearTimeout(tm)}};
-  let j;
-  try{j=await get(url)}
-  catch(e){                          // some browsers drop Apps Script's POST redirect: send the same write as a GET
-    const g=body&&CFG.url+(CFG.url.includes("?")?"&":"?")+"key="+encodeURIComponent(CFG.key)+"&ops="+encodeURIComponent(JSON.stringify(body.ops||[]));
-    if(!g||g.length>7500)throw e;
-    j=await get(g)}
+  // reads and writes both go as GET: Chrome on some Macs never completes Apps Script's POST redirect
+  const url=CFG.url+(CFG.url.includes("?")?"&":"?")+"key="+encodeURIComponent(CFG.key)+(body?"&ops64="+b64u(JSON.stringify(body.ops||[])):"&action=all");
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);   // a request that hangs must not block syncing forever
+  let j;try{const r=await fetch(url,{signal:ac.signal});j=await r.json()}catch(e){throw new Error(e.name==="AbortError"?"หมดเวลา":e.message)}finally{clearTimeout(tm)}
   if(!j.ok)throw new Error(j.error||"error");return j;
 }
-let flushing=false;
+const b64u=t=>{const b=new TextEncoder().encode(t);let x="";for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(x).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const opsLen=ops=>b64u(JSON.stringify(ops)).length;
+let flushing=false,flushAt=0;
 const urlTail=()=>(CFG.url||"").replace(/\/exec.*$/,"").slice(-6);
 const missingDebts=(a,b)=>["cards","loans"].some(L=>(a[L]||[]).some(n=>!(b[L]||[]).includes(n)));
 async function flush(){
@@ -667,9 +663,9 @@ async function flush(){
   const q=loadQ();
   if(!q.length){if(!flushing)setSync("on","ซิงก์แล้ว");return}
   if(!navigator.onLine){setSync("warn","ออฟไลน์ · รอส่ง "+q.length);return}
-  if(flushing)return;
-  flushing=true;setSync("","กำลังซิงก์…");
-  try{const batch=q.slice(0,20);
+  if(flushing&&Date.now()-flushAt<60000)return;
+  flushing=true;flushAt=Date.now();setSync("","กำลังซิงก์…");
+  try{const batch=[];for(const o of q){if(batch.length&&opsLen([...batch,o])>6000)break;batch.push(o)}
     const po=batch.filter(o=>o.op==="plan");
     if(po.length){const sp=(await api()).plan,last=po[po.length-1].plan;          // someone else saved the plan since we loaded it?
       if(sp&&sp._ts&&sp._ts>(last._base||0)&&sp._ts!==last._ts){const mg=mergePlan(last,sp);mg._ts=Date.now();mg._base=sp._ts;

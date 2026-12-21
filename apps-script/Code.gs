@@ -136,8 +136,11 @@ function doGet(e) {
       .setFaviconUrl('https://wuttinuntn-design.github.io/money-app/icon-192.png');
   }
   if (p.key !== KEY) return out_({ ok: false, error: 'รหัสลับไม่ถูกต้อง' });
-  if (p.ops) {                      // writes sent as GET, for browsers where the POST does not get through
-    try { return out_(writeOps_(JSON.parse(p.ops))); } catch (err) { return out_({ ok: false, error: 'Apps Script: ' + err.message }); }
+  if (p.ops || p.ops64) {           // writes sent as GET (the app does this; Chrome on Mac may never finish a POST)
+    try {
+      const raw = p.ops64 ? Utilities.newBlob(Utilities.base64DecodeWebSafe(p.ops64 + '==='.slice((p.ops64.length + 3) % 4))).getDataAsString('UTF-8') : p.ops;
+      return out_(writeOps_(JSON.parse(raw)));
+    } catch (err) { return out_({ ok: false, error: 'Apps Script: ' + err.message }); }
   }
   const r = readAll_(); r.v = 3;
   return out_(r);
