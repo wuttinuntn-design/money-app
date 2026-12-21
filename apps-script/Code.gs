@@ -37,6 +37,23 @@ function text_(v) { // stop text from being read as a formula
   return /^[=+\-@]/.test(v) ? "'" + v : v;
 }
 
+/* readable copy of cards and loans, rewritten on every plan save */
+function debtSheet_(p) {
+  const head = ['ประเภท', 'ชื่อ', 'ยอดต่อเดือน (ยอดเต็ม/ค่างวด)', 'แผนจ่าย', 'หนี้คงเหลือ', 'ดอกเบี้ย %/ปี', 'ครบกำหนดวันที่', 'สัญญาจบ'];
+  const s = sheet_('หนี้', head);
+  const rows = [];
+  const add = (kind, name, cat) => {
+    const ci = (p.cardInfo || {})[cat] || {};
+    const end = ci.end ? (Number(ci.end.slice(5)) + '/' + (Number(ci.end.slice(0, 4)) + 543)) : '';
+    rows.push([kind, text_(name), Number((p.due || {})[cat]) || '', Number((p.budgets || {})[cat]) || '', Number(ci.balance) || '',
+      (p.rates || {})[cat] == null ? '' : Number(p.rates[cat]), ci.dueDay || '', end]);
+  };
+  (p.cards || []).forEach(n => add('บัตรเครดิต', n, 'บัตร ' + n));
+  (p.loans || []).forEach(n => add('สินเชื่อ', n, 'สินเชื่อ ' + n));
+  if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, head.length).clearContent();
+  if (rows.length) s.getRange(2, 1, rows.length, head.length).setValues(rows);
+}
+
 function readAll_() {
   const s = sheet_(TX_SHEET, HEAD);
   const rows = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, HEAD.length).getValues() : [];
@@ -72,6 +89,7 @@ function writeOps_(ops) {
         const ps = sheet_(PLAN_SHEET, ['plan (ข้อมูลของแอป ห้ามแก้)']);
         const prev = ps.getRange('A2').getValue();
         ps.getRange('A2').setValue(JSON.stringify(op.plan || {}));
+        debtSheet_(op.plan || {});
         if (prev) {                       // keep the last 100 versions, so an overwrite can be undone
           const h = sheet_('ประวัติแผน', ['เวลา', 'แผนก่อนหน้า']);
           h.appendRow([new Date(), prev]);

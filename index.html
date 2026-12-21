@@ -683,7 +683,10 @@ async function pull(first){
     for(const op of q){if(op.op==="put")m[op.id]=op.obj;else if(op.op==="del")delete m[op.id]}
     local.tx=m;
     const qp=q.filter(o=>o.op==="plan").pop();
-    if(qp)local.plan=qp.plan;else if(j.plan){if(local.plan&&JSON.stringify(local.plan)!==JSON.stringify(j.plan))phAdd(local.plan);local.plan=j.plan}
+    if(qp)local.plan=qp.plan;
+    else if(j.plan&&local.plan&&(local.plan._ts||0)>(j.plan._ts||0)&&JSON.stringify(local.plan)!==JSON.stringify(j.plan)){   // this device has a newer plan: send it up (keeping anything only the Sheet has)
+      const mg=mergePlan(local.plan,j.plan);mg._ts=Date.now();mg._base=j.plan._ts||0;local.plan=mg;q.push({op:"plan",plan:mg});saveQ(q)}
+    else if(j.plan){if(local.plan&&JSON.stringify(local.plan)!==JSON.stringify(j.plan))phAdd(local.plan);local.plan=j.plan}
     saveLocal();
     TX=new Map(Object.entries(m));
     if(local.plan){PLAN=Object.assign({income:0,save:0,goal:0,goalName:"",budgets:{}},local.plan);if(!planDirty&&view==="plan")fillPlan()}
