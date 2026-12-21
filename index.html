@@ -579,8 +579,15 @@ function applySetup(t){const m=String(t||"").match(/#setup=([A-Za-z0-9_-]+)/);if
   try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(o.u)||!o.k)return false;CFG.url=o.u;CFG.key=String(o.k);saveCfg();return true}catch(e){return false}}
 let SETUP_NEW=false;
 if(!ART&&applySetup(location.hash)){SETUP_NEW=true;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
-const loadQ=()=>{try{return JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){return[]}};
-const saveQ=q=>{try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){}};
+/* the queue lives in memory and is copied to localStorage when it fits: a full localStorage
+   (it is shared with every other site under the same github.io name) must never stop the sync */
+let MEMQ=(()=>{try{return JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){return[]}})();
+const loadQ=()=>MEMQ.slice();
+const saveQ=q=>{MEMQ=q.slice();try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){storeFull(e)}};
+let storeWarned=false;
+function storeFull(e){if(storeWarned)return;storeWarned=true;let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}}catch(_){}
+  const t="⚠️ พื้นที่เก็บข้อมูลของเบราว์เซอร์นี้เต็ม ("+Math.round(n/1024)+" KB) ข้อมูลจะยังส่งขึ้น Sheet ได้ แต่ปิดแล้วอาจหาย";
+  setTimeout(()=>{try{toast(t)}catch(_){}const m=document.getElementById("c-msg");if(m)m.textContent=t},0)}
 const GAS=!ART&&!!(window.google&&google.script&&google.script.run);   // served by the user's own Apps Script: no link or key needed
 const sheetOn=()=>!ART&&(GAS||!!(CFG.url&&CFG.key));
 if(GAS)document.body.classList.add("gas");
@@ -594,7 +601,7 @@ let db=null,txCol=null,planDoc=null;
 const LKEY="upmoney.local.v1";
 let local={tx:{},del:[],plan:null};
 try{const s=localStorage.getItem(LKEY);if(s)local=Object.assign(local,JSON.parse(s))}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){storeFull(e)}};
 for(const[k,v]of Object.entries(local.tx))TX.set(k,v);
 if(local.plan)PLAN=Object.assign(PLAN,local.plan);
 
@@ -1315,7 +1322,12 @@ $("c-connect").addEventListener("click",async()=>{
 $("c-paste").addEventListener("click",async()=>{try{const t=(await navigator.clipboard.readText()).trim();
   if(applySetup(t)){$("c-url").value=CFG.url;$("c-key").value=CFG.key;$("c-msg").textContent="กำลังเชื่อมต่อ…";const ok=await pull(true);linkBtn();if(ok)toast("ตั้งค่าซิงก์ให้แล้ว");return}const m=t.match(/https:\/\/script\.google\.com\/\S+?\/exec/);if(m){$("c-url").value=m[0];$("c-key").focus();$("c-msg").textContent="วางลิงก์แล้ว ใส่รหัสลับแล้วกด เชื่อมต่อ"}else $("c-msg").textContent="ในคลิปบอร์ดยังไม่มีลิงก์ Apps Script ลองคัดลอกลิงก์อีกครั้ง"}catch(e){$("c-msg").textContent="วางอัตโนมัติไม่ได้ แตะค้างที่ช่องลิงก์แล้วเลือก วาง"}});
 $("c-plan").addEventListener("click",async()=>{if(!sheetOn()){$("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet";return}
-  $("c-msg").textContent="กำลังส่งแผน…";try{const sp=(await api()).plan;const mg=mergePlan(PLAN,sp);mg._base=(sp&&sp._ts)||0;mg._ts=Date.now();if(PLAN)phAdd(PLAN);PLAN=mg;local.plan=mg;saveLocal();enqueue({op:"plan",plan:mg});try{renderAll()}catch(e){}}
+  $("c-msg").textContent="กำลังส่งแผน…";
+  try{const sp=(await api()).plan;const mg=mergePlan(PLAN,sp);mg._base=(sp&&sp._ts)||0;mg._ts=Date.now();if(PLAN)phAdd(PLAN);PLAN=mg;local.plan=mg;saveLocal();try{renderAll()}catch(e){}
+    saveQ(loadQ().filter(o=>o.op!=="plan"));                       // send it now, straight, not through the queue
+    const r=await api({ops:[{op:"plan",plan:mg}]});
+    $("c-msg").textContent=r.plan?"ส่งแผนขึ้น Sheet แล้ว · หนี้ "+(r.debts!=null?r.debts:(debtsOf(mg).length))+" รายการ"+(r.warn?" · "+r.warn:""):"Apps Script ยังเป็นโค้ดเก่า";
+    flush()}
   catch(e){$("c-msg").textContent="ส่งไม่ได้ ("+e.message+")"}});
 $("c-sync").addEventListener("click",()=>{if(sheetOn())pull(false);else $("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet"});
 $("c-off").addEventListener("click",()=>{setTimeout(linkBtn);CFG.url="";CFG.key="";saveCfg();saveQ([]);$("c-url").value="";$("c-key").value="";$("c-msg").textContent="ยกเลิกการเชื่อมแล้ว ข้อมูลยังอยู่ในเครื่องนี้และใน Sheet เดิม";setSync("on","เก็บในเครื่องนี้")});
