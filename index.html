@@ -179,6 +179,7 @@ button:active .ico{transform:scale(.84) rotate(-6deg)}
 .wcard .wg .ico{width:26px;height:26px;border-radius:8px;font-size:11px;margin-bottom:4px}
 .wnav{display:flex;gap:10px;width:min(360px,100%)}.wnav .btn{flex:none;background:rgba(255,255,255,.16);color:#fff}.wnav .btn.pri{flex:1;background:#fff;color:#111}
 .wx{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+.ren{border:0;background:none;color:var(--mute);width:32px;height:32px;display:grid;place-items:center;border-radius:8px;flex:none}
 .medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin-top:12px}
 .medal{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;font-size:12px;line-height:1.25}
 .medal .m{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;position:relative;
@@ -943,7 +944,7 @@ function budRow(c,i,val,ph,card){
   return '<div class="fr"><label for="pb'+i+'" style="display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(card?dname(c):c)+'</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" class="'+(pm&&val!==""?"ovr":"")+'">'+(card&&!pm?'<button class="xbtn" type="button" data-rm="'+esc(dname(c))+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>';
 }
 function cardRow(c,i,pv,pp,dv,dp){
-  return '<div class="fr"><span style="flex:1;display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+(isLoan(c)?' <small class="note">สินเชื่อ</small>':'')+'</span>'+(!pm?'<button class="xbtn" type="button" data-rm="'+esc(c)+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>'+
+  return '<div class="fr"><span style="flex:1;display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+'<span data-nm="'+esc(c)+'">'+esc(dname(c))+(isLoan(c)?' <small class="note">สินเชื่อ</small>':'')+'</span>'+(!pm?'<button class="ren" type="button" data-ren="'+esc(c)+'" aria-label="เปลี่ยนชื่อ '+esc(c)+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>':'')+'</span>'+(!pm?'<button class="xbtn" type="button" data-rm="'+esc(c)+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>'+
   '<div class="fr" style="border-top:0;min-height:44px;padding-bottom:6px;gap:8px"><label for="pd'+i+'" class="note" style="flex:none">'+(isLoan(c)?"ค่างวด":"ยอดเต็ม")+'</label><input type="number" inputmode="decimal" min="0" id="pd'+i+'" data-d="'+esc(c)+'" placeholder="'+esc(dp)+'" value="'+esc(dv)+'" class="'+(pm&&dv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px">'+
   '<label for="pb'+i+'" class="note" style="flex:none">แผนจ่าย</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(pp)+'" value="'+esc(pv)+'" class="'+(pm&&pv!==""?"ovr":"")+'" style="flex:1 1 4em;background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px"></div>'+
   (!pm?(()=>{const ci=(PLAN.cardInfo||{})[c]||{},st='background:var(--fill);border-radius:8px;min-height:36px;padding:0 8px';
@@ -1044,13 +1045,29 @@ $("debt-kind").addEventListener("click",e=>{const b=e.target.closest("button[dat
   document.querySelectorAll("#debt-kind button").forEach(x=>x.classList.toggle("on",x===b));
   $("card-new-l").textContent=debtKind==="loan"?"เพิ่มสินเชื่อ":"เพิ่มบัตร";$("card-new").placeholder=debtKind==="loan"?"เช่น ผ่อนรถ, บ้าน, KTC Cash":"เช่น KTC, SCB"});
 $("card-add").addEventListener("click",()=>{
-  const n=$("card-new").value.trim().replace(/\s+/g," ").slice(0,24);if(!n)return;const L=debtKind==="loan"?"loans":"cards";
-  if((PLAN[L]||[]).includes(n)){toast("มีชื่อนี้แล้ว");return}
+  let n=$("card-new").value.trim().replace(/\s+/g," ").slice(0,24);if(!n)return;const L=debtKind==="loan"?"loans":"cards";
+  if((PLAN[L]||[]).includes(n)){let k=2;while((PLAN[L]||[]).includes(n+" "+k))k++;n=n+" "+k}   // same bank, another contract
   const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN));P[L]=[...(P[L]||[]),n];
   putPlan(P);planDirty=false;$("card-new").value="";fillPlan();toast("เพิ่ม "+(L==="loans"?loanCat(n):cardCat(n))+" แล้ว"+(L==="loans"?" ใส่ค่างวดกับหนี้คงเหลือด้านบน":""));
 });
 $("card-new").addEventListener("keydown",e=>{if(e.key==="Enter")$("card-add").click()});
+/* rename a card or loan: moves its plan settings and its entries to the new name */
+function renameDebt(oc,nn){
+  nn=nn.trim().replace(/\s+/g," ").slice(0,24);const loan=isLoan(oc),L=loan?"loans":"cards",on=dname(oc),nc=(loan?loanCat:cardCat)(nn);
+  if(!nn||nn===on)return false;if((PLAN[L]||[]).includes(nn)){toast("มีชื่อนี้แล้ว");return false}
+  const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN)),mv=o=>{if(o&&oc in o){o[nc]=o[oc];delete o[oc]}};
+  P[L]=(P[L]||[]).map(x=>x===on?nn:x);["budgets","due","rates","cardInfo"].forEach(k=>mv(P[k]));
+  for(const m of Object.values(P.months||{})){mv(m.budgets);mv(m.due)}
+  (P.recurring||[]).forEach(r=>{if(r.cat===oc)r.cat=nc});
+  putPlan(P);planDirty=false;let n=0;for(const t of all())if(t.cat===oc){const{id,...v}=t;putTx(id,{...v,cat:nc});n++}
+  fillPlan();toast("เปลี่ยนชื่อเป็น "+nc+(n?" · ย้าย "+n+" รายการ":""));return true}
 $("p-cards").addEventListener("click",e=>{
+  const rb=e.target.closest("button[data-ren]");
+  if(rb){const c=rb.dataset.ren,sp=document.querySelector('#p-cards [data-nm="'+CSS.escape(c)+'"]');if(!sp||sp.querySelector("input"))return;
+    sp.innerHTML='<input type="text" maxlength="24" class="nodirty" aria-label="ชื่อใหม่" value="'+esc(dname(c))+'" style="width:9em;background:var(--fill);border-radius:8px;min-height:32px;padding:0 8px;text-align:left">';
+    const inp=sp.querySelector("input");inp.focus();inp.select();let done=false;
+    const fin=ok=>{if(done)return;done=true;if(!(ok&&renameDebt(c,inp.value)))fillPlan()};
+    inp.addEventListener("keydown",k=>{if(k.key==="Enter")fin(true);else if(k.key==="Escape")fin(false)});inp.addEventListener("blur",()=>fin(true));return}
   const b=e.target.closest("button[data-rm]");if(!b)return;const c=b.dataset.rm,n=dname(c),L=isLoan(c)?"loans":"cards";
   const P=planDirty?readPlan():JSON.parse(JSON.stringify(PLAN));P[L]=(P[L]||[]).filter(x=>x!==n);
   putPlan(P);planDirty=false;fillPlan();toast("ลบ "+c+" ออกจากแผนแล้ว รายการที่บันทึกไว้ยังอยู่",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q[L]=[...(Q[L]||[]),n];putPlan(Q);fillPlan()});
