@@ -1269,7 +1269,8 @@ $("l-next").addEventListener("click",()=>{let[y,m]=lMonth;m++;if(m>11){m=0;y++}l
 $("l-q").addEventListener("input",renderList);
 $("l-f").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lFilter=b.dataset.f;$("l-f").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderList()});
 
-$("v-plan").addEventListener("input",e=>{if(e.target.matches("input,select")&&!e.target.closest(".pwa-only,.art-only,details,.nodirty,#themes")&&e.target.id!=="card-new"&&e.target.type!=="file"){planDirty=true;$("p-msg").textContent="ยังไม่ได้บันทึก";planPreview();snap()}});
+$("v-plan").addEventListener("input",e=>{if(e.target.matches("input,select")&&!e.target.closest(".pwa-only,.art-only,details,.nodirty,#themes")&&e.target.id!=="card-new"&&e.target.type!=="file"){planDirty=true;$("p-msg").textContent="กำลังบันทึก…";planPreview();snap();
+  clearTimeout(window._pAuto);window._pAuto=setTimeout(()=>{if(!planDirty)return;const a=document.activeElement;putPlan(readPlan());planDirty=false;$("p-msg").textContent="บันทึกแผนแล้ว";if(a&&a.focus)try{a.focus()}catch(_){}},1200)}});   // autosave: no need to press save
 $("p-saveb").addEventListener("click",async()=>{
   const ok=await putPlan(readPlan());
   if(ok){planDirty=false;$("p-msg").textContent="บันทึกแผนแล้ว";toast(pm?"บันทึกแผน"+MONF[pmM]+"แล้ว":"บันทึกแผนหลักแล้ว");fillPlan();snap()}
