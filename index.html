@@ -344,10 +344,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="fr"><label for="p-save">เก็บออมต่อเดือน</label><input type="number" inputmode="decimal" id="p-save" min="0" placeholder="5,000"></div>
     </div>
     <div class="sum3">
-      <div><small>ใช้ได้/เดือน</small><b id="p-spend">0</b></div>
-      <div><small>ใช้ได้/วัน</small><b id="p-day">0</b></div>
+      <div><small>งบรวม/เดือน</small><b id="p-spend">0</b></div>
+      <div><small>งบ/วัน</small><b id="p-day">0</b></div>
       <div><small>ออมทั้งปี</small><b id="p-year">0</b></div>
     </div>
+    <p class="sub" id="p-spendnote"></p>
     <p class="sl" style="margin-top:24px">บัตรเครดิต / สินเชื่อ (ยอดที่ต้องจ่ายต่อเดือน)</p>
     <div class="form" id="p-cards"></div>
     <div class="seg pm-base" id="debt-kind" style="margin-top:8px"><button type="button" data-k="card" class="on">บัตรเครดิต</button><button type="button" data-k="loan">สินเชื่อ</button></div>
@@ -1030,6 +1031,8 @@ function planPreview(){
   const bs=Object.values(p.budgets).reduce((a,v)=>a+(+v||0),0),spend=totalOf(p);
   const g=yearGoal();PLAN=save;
   $("p-spend").textContent=fmt(spend);$("p-day").textContent=fmt(spend/D);
+  {const cap=(+p.income||0)-(+p.save||0),over=bs>0&&p.income>0&&spend>cap;$("p-spend").style.color=over?"var(--red)":"";
+   $("p-spendnote").innerHTML=bs>0?"งบรวม = งบทุกหมวด + จ่ายบัตร/ค่างวด"+(p.income>0?" · รายรับ − ออม = "+fmt(cap)+(over?' · <b style="color:var(--red)">เกิน '+fmt(spend-cap)+"</b>":" · เหลือ "+fmt(cap-spend)):""):p.income>0?"ยังไม่ได้ตั้งงบหมวด เลยใช้ รายรับ − ออม":""}
   $("p-year").textContent=fmt(g);
   const card=cardsOf().reduce((a,c)=>a+(+p.budgets[c]||0),0);
   {const sv=PLAN;PLAN=P;
