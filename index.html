@@ -397,6 +397,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="fr wide"><label for="c-key">รหัสลับ</label><input type="password" id="c-key" placeholder="รหัสที่ตั้งในสคริปต์" autocomplete="off"></div>
     </div>
     <div class="pwa-only" style="display:flex;gap:8px;margin-top:10px"><button class="btn pri gas-hide" id="c-connect" style="flex:1">เชื่อมต่อ</button><button class="btn" id="c-sync">ซิงก์ตอนนี้</button><button class="btn dan gas-hide" id="c-off">ยกเลิก</button></div>
+    <button class="btn pwa-only gas-hide" id="c-link" type="button" style="width:100%;margin-top:8px" hidden>คัดลอกลิงก์ตั้งค่า (ใช้กับมือถือ/เครื่องอื่น)</button>
     <p class="sub pwa-only" id="c-msg">ยังไม่ได้เชื่อม ข้อมูลอยู่ในเครื่องนี้ ดูวิธีตั้งค่าในไฟล์ README ของแอป</p>
 
     <p class="sl" style="margin-top:28px">สำรองข้อมูล</p>
@@ -557,6 +558,14 @@ const CKEY="upmoney.cfg.v1",QKEY="upmoney.queue.v1";
 let CFG={url:"",key:"",quick:true};   // set in the app (Plan tab); never put the key in this file
 try{Object.assign(CFG,JSON.parse(localStorage.getItem(CKEY)||"{}"))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CFG))}catch(e){}};
+/* one-tap setup: a link with the Sheet link and key after "#setup=". The part after # never leaves the phone; it is removed from the address bar right away. */
+const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/"))));
+const setupLink=()=>location.origin+location.pathname+"#setup="+b64e(JSON.stringify({u:CFG.url,k:CFG.key}));
+function applySetup(t){const m=String(t||"").match(/#setup=([A-Za-z0-9_-]+)/);if(!m)return false;
+  try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(o.u)||!o.k)return false;CFG.url=o.u;CFG.key=String(o.k);saveCfg();return true}catch(e){return false}}
+let SETUP_NEW=false;
+if(!ART&&applySetup(location.hash)){SETUP_NEW=true;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 const loadQ=()=>{try{return JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){return[]}};
 const saveQ=q=>{try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){}};
 const GAS=!ART&&!!(window.google&&google.script&&google.script.run);   // served by the user's own Apps Script: no link or key needed
@@ -654,7 +663,7 @@ async function pull(first){
   }catch(e){setSync("warn","เชื่อม Sheet ไม่ได้");$("c-msg").textContent="เชื่อมต่อไม่สำเร็จ ตรวจลิงก์และรหัสลับอีกครั้ง ("+e.message+")";return false}
 }
 function appStart(){
-  if(sheetOn()){setSync("","กำลังซิงก์…");pull(false)}
+  if(sheetOn()){setSync("","กำลังซิงก์…");pull(SETUP_NEW).then(ok=>{if(SETUP_NEW&&ok)toast("ตั้งค่าซิงก์ให้แล้ว ไม่ต้องใส่อีก")})}
   else{setSync("on","เก็บในเครื่องนี้");runRecurring()}
   addEventListener("online",()=>{flush();pull(false)});
   addEventListener("offline",()=>setSync("warn","ออฟไลน์"+(loadQ().length?" · รอส่ง "+loadQ().length:"")));
@@ -1214,6 +1223,8 @@ $("y-copy").addEventListener("click",async()=>{
 $("c-quick").checked=!!CFG.quick;
 $("c-quick").addEventListener("change",e=>{CFG.quick=e.target.checked;saveCfg()});
 $("c-url").value=CFG.url||"";$("c-key").value=CFG.key||"";
+const linkBtn=()=>{$("c-link").hidden=!(sheetOn()&&!GAS)};linkBtn();
+$("c-link").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(setupLink());$("c-msg").textContent="คัดลอกแล้ว ส่งให้ตัวเอง แล้วเปิดลิงก์นั้นในเครื่องใหม่ หรือกด วาง ในแอป · ห้ามส่งให้คนอื่น เพราะมีรหัสลับอยู่"}catch(e){$("c-msg").textContent="คัดลอกอัตโนมัติไม่ได้ในเครื่องนี้"}});
 if(sheetOn())$("c-msg").textContent=GAS?"เปิดผ่าน Apps Script ของคุณ เชื่อม Sheet ให้อัตโนมัติ":"เชื่อมกับ Google Sheet แล้ว";
 $("c-connect").addEventListener("click",async()=>{
   const url=$("c-url").value.trim(),k=$("c-key").value.trim();
@@ -1221,11 +1232,12 @@ $("c-connect").addEventListener("click",async()=>{
   if(!k){$("c-msg").textContent="ใส่รหัสลับก่อน";return}
   CFG.url=url;CFG.key=k;saveCfg();$("c-msg").textContent="กำลังเชื่อมต่อ…";
   const ok=await pull(true);
-  if(ok)toast("เชื่อม Google Sheet แล้ว");else{CFG.url="";CFG.key="";saveCfg()}
+  if(ok)toast("เชื่อม Google Sheet แล้ว");else{CFG.url="";CFG.key="";saveCfg()}linkBtn();
 });
-$("c-paste").addEventListener("click",async()=>{try{const t=(await navigator.clipboard.readText()).trim();const m=t.match(/https:\/\/script\.google\.com\/\S+?\/exec/);if(m){$("c-url").value=m[0];$("c-key").focus();$("c-msg").textContent="วางลิงก์แล้ว ใส่รหัสลับแล้วกด เชื่อมต่อ"}else $("c-msg").textContent="ในคลิปบอร์ดยังไม่มีลิงก์ Apps Script ลองคัดลอกลิงก์อีกครั้ง"}catch(e){$("c-msg").textContent="วางอัตโนมัติไม่ได้ แตะค้างที่ช่องลิงก์แล้วเลือก วาง"}});
+$("c-paste").addEventListener("click",async()=>{try{const t=(await navigator.clipboard.readText()).trim();
+  if(applySetup(t)){$("c-url").value=CFG.url;$("c-key").value=CFG.key;$("c-msg").textContent="กำลังเชื่อมต่อ…";const ok=await pull(true);linkBtn();if(ok)toast("ตั้งค่าซิงก์ให้แล้ว");return}const m=t.match(/https:\/\/script\.google\.com\/\S+?\/exec/);if(m){$("c-url").value=m[0];$("c-key").focus();$("c-msg").textContent="วางลิงก์แล้ว ใส่รหัสลับแล้วกด เชื่อมต่อ"}else $("c-msg").textContent="ในคลิปบอร์ดยังไม่มีลิงก์ Apps Script ลองคัดลอกลิงก์อีกครั้ง"}catch(e){$("c-msg").textContent="วางอัตโนมัติไม่ได้ แตะค้างที่ช่องลิงก์แล้วเลือก วาง"}});
 $("c-sync").addEventListener("click",()=>{if(sheetOn())pull(false);else $("c-msg").textContent="ยังไม่ได้เชื่อม Google Sheet"});
-$("c-off").addEventListener("click",()=>{CFG.url="";CFG.key="";saveCfg();saveQ([]);$("c-url").value="";$("c-key").value="";$("c-msg").textContent="ยกเลิกการเชื่อมแล้ว ข้อมูลยังอยู่ในเครื่องนี้และใน Sheet เดิม";setSync("on","เก็บในเครื่องนี้")});
+$("c-off").addEventListener("click",()=>{setTimeout(linkBtn);CFG.url="";CFG.key="";saveCfg();saveQ([]);$("c-url").value="";$("c-key").value="";$("c-msg").textContent="ยกเลิกการเชื่อมแล้ว ข้อมูลยังอยู่ในเครื่องนี้และใน Sheet เดิม";setSync("on","เก็บในเครื่องนี้")});
 /* backup */
 const backup=()=>JSON.stringify({app:"upmoney",v:1,at:new Date().toISOString(),plan:PLAN,tx:Object.fromEntries(TX)});
 $("b-down").addEventListener("click",()=>{
