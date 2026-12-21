@@ -275,8 +275,8 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       </div>
     </div>
     <div class="trio">
-      <div><small>ใช้วันนี้</small><b class="num" id="s-today">0</b></div>
-      <div><small>งบต่อวัน</small><b class="num" id="s-daily">0</b></div>
+      <div><small>ใช้เดือนนี้</small><b class="num" id="s-today">0</b></div>
+      <div><small>งบเดือนนี้</small><b class="num" id="s-daily">0</b></div>
       <div><small>เดือนนี้เหลือ</small><b class="num" id="s-month">0</b></div>
     </div>
     <button class="wbtn" id="wrap-open" type="button"><span class="wi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span><b>สรุปเดือนนี้</b><small id="wrap-sub">ดูภาพรวม แล้วบันทึกเป็นรูป</small></span><span class="ch" aria-hidden="true">›</span></button>
@@ -824,14 +824,14 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?"เดือนนี้ใช้เกินงบแล้ว":left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").textContent="งบวันนี้ "+baht(allow)+" · อีก "+daysLeft+" วันหมดเดือน";
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = งบที่เหลือ ÷ '+daysLeft+' วันที่เหลือ</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
     $("h-note").innerHTML='ตั้งงบที่แท็บ <b>แผน</b> เพื่อให้แอปคำนวณว่าแต่ละวันใช้ได้เท่าไร';
   }
-  setNum("s-today",spentToday,fmt);
-  setNum("s-daily",B>0?B/D:null,fmt);
+  setNum("s-today",spentMonth,fmt);
+  setNum("s-daily",B>0?B:null,fmt);
   const ml=B-spentMonth;setNum("s-month",B>0?ml:null,fmt);$("s-month").style.color=B>0&&ml<0?"var(--red)":"";
   const per={};for(const t of mt)if(t.type==="out")per[t.date]=(per[t.date]||0)+t.amount;
   const cum=[],pace=[];let acc=0;
