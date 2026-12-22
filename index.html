@@ -478,6 +478,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="card">
         <div class="readout" id="ddc-ro"></div>
         <div class="chart" id="ddc" data-h="160"></div>
+        <div id="dd-list" style="margin-top:6px"></div>
       </div>
       <p class="sub" id="dd-note">คาดการณ์จากหนี้คงเหลือ ดอกเบี้ย และแผนจ่ายต่อเดือนในแท็บแผน</p>
     </div>
@@ -671,15 +672,19 @@ function storeFull(e){if(storeWarned)return;storeWarned=true;let n=0;try{for(let
     try{renderStore()}catch(_){}},0)}
 /* projected total debt, month by month, from the payoff simulation */
 function drawDebtDown(){const w=document.getElementById("dd-wrap");if(!w)return;
-  const P=PLAN,def=debtsOf(P).reduce((a,c)=>a+(+(P.budgets||{})[c]||0),0),B=P.payoffBudget??def;
-  const r=B>0&&debtsOf(P).some(c=>+((P.cardInfo||{})[c]?.balance)>0)?simulate(JSON.parse(JSON.stringify(P)),P.payoffMode||"aval",B):null;
+  const P=PLAN,ds=debtsOf(P),bal=c=>+((P.cardInfo||{})[c]?.balance)||0;
+  const r=ds.some(c=>bal(c)>0)?simulate(JSON.parse(JSON.stringify(P)),"aval",0,{own:true}):null;
   if(!r||!r.hist||r.hist.length<2){w.hidden=true;return}w.hidden=false;
   const tot=r.hist.map(h=>h.reduce((a,v)=>a+v,0)),now=new Date(),L=tot.length-1;
   const lab=i=>{const d=new Date(now.getFullYear(),now.getMonth()+i,1);return[d.getMonth(),d.getFullYear()]};
   const tk=L<=6?tot.map((_,i)=>i):[0,Math.round(L/3),Math.round(2*L/3),L];
-  chart("ddc",{n:tot.length,def:0,label:"หนี้รวมคงเหลือที่คาดไว้",ticks:tk,xlab:i=>{const[m,y]=lab(i);return MON[m]+String(be(y)).slice(2)},
-    series:[{name:"หนี้รวม",col:"var(--orange)",vals:tot,area:true}],read:i=>{const[m,y]=lab(i);return ro(i?"สิ้น"+MONF[m]+" "+be(y):"ตอนนี้",[["หนี้รวม","var(--orange)",fmt(tot[i])],...(i?[["ลดไปแล้ว","var(--grn)",fmt(tot[0]-tot[i])]]:[])])}});
-  const[m,y]=lab(L);$("dd-note").textContent=(r.stuck?"ยังปิดไม่หมดใน 50 ปี":"หมดหนี้ราว "+MONF[m]+" "+be(y))+" · คาดการณ์จากหนี้คงเหลือ ดอกเบี้ย และแผนจ่ายในแท็บแผน"}
+  chart("ddc",{n:tot.length,def:0,label:"หนี้รวมคงเหลือที่คาดไว้",ticks:tk,xlab:i=>{if(!i)return"ตอนนี้";const[m,y]=lab(i-1);return MON[m]+String(be(y)).slice(2)},
+    series:[{name:"หนี้รวม",col:"var(--orange)",vals:tot,area:true}],read:i=>{const[m,y]=lab(Math.max(0,i-1));return ro(i?"สิ้น"+MONF[m]+" "+be(y):"ตอนนี้",[["หนี้รวม","var(--orange)",fmt(tot[i])],...(i?[["ลดไปแล้ว","var(--grn)",fmt(tot[0]-tot[i])]]:[])])}});
+  const end=mo=>{const[m,y]=lab(mo-1);return MON[m]+" "+be(y)};   // first simulated payment is this month's
+  const miss=ds.filter(c=>!(bal(c)>0));
+  $("dd-list").innerHTML=Object.entries(r.done).sort((a,b)=>a[1]-b[1]).map(([c,mo])=>'<div class="drow"><span class="ico" style="background:'+ccol(c)+'">'+icon(c)+'</span><div class="mid"><div class="t1">'+esc(dname(c))+'</div><div class="t2">ตอนนี้ '+fmt(bal(c))+'</div></div><b>หมด '+end(mo)+'</b></div>').join("")+
+    (miss.length?'<div class="note" style="padding:8px 0">ยังไม่รวม: '+miss.map(c=>esc(dname(c))).join(", ")+' (ยังไม่ได้ใส่ "หนี้คงเหลือทั้งหมด" ในแท็บแผน)</div>':'');
+  $("dd-note").textContent=(r.stuck?"ยังปิดไม่หมดใน 50 ปี":"หมดทุกก้อนราว "+MONF[lab(L-1)[0]]+" "+be(lab(L-1)[1]))+" · คิดจากค่างวด/แผนจ่ายของแต่ละก้อนตามเดิม ไม่โปะเพิ่ม และรวมดอกเบี้ยแล้ว"}
 /* spending per category, month by month (last 12 months): pick one category, or all to see the top ones each month */
 let cmCat=null;
 function drawCatMonths(){const sel=document.getElementById("cm-sel");if(!sel)return;
@@ -1570,7 +1575,7 @@ $("themes").addEventListener("click",e=>{const b=e.target.closest("button[data-t
 
 /* ---------- debt payoff ---------- */
 let PO_MODE=PLAN.payoffMode||"aval";
-function simulate(P,mode,budget){
+function simulate(P,mode,budget,opt){
   const rate=c=>{const r=(P.rates||{})[c];return(r==null||r===""?(isLoan(c)?0:16):+r)/100/12};
   const cs=debtsOf(P).map(c=>({c,bal:+((P.cardInfo||{})[c]?.balance)||0,r:rate(c),inst:isLoan(c)?(+(P.due||{})[c]||+(P.budgets||{})[c]||0):0})).filter(x=>x.bal>0);
   for(const x of cs){const n=isLoan(x.c)?endLeft(x.c,P):null;if(!n)continue;          // contract end known: use the rate that makes it end on time
@@ -1581,6 +1586,10 @@ function simulate(P,mode,budget){
   while(cs.some(x=>x.bal>0.5)&&mo<600){
     mo++;let left=budget;
     for(const x of cs)if(x.bal>0.5){const i=x.bal*x.r;x.bal+=i;int+=i}
+    if(opt&&opt.own){   // each debt pays only its own instalment / planned payment: nothing extra, nothing rolled over
+      for(const x of cs)if(x.bal>0.5){const own=x.inst||+(P.budgets||{})[x.c]||Math.max(x.bal*0.08,300);x.bal-=Math.min(x.bal,own)}
+      for(const x of cs)if(x.bal<=0.5&&!done[x.c])done[x.c]=mo;
+      hist.push(cs.map(x=>Math.max(0,x.bal>0.5?x.bal:0)));continue}
     const act=cs.filter(x=>x.bal>0.5),mins=act.map(x=>Math.min(x.bal,x.inst||Math.max(x.bal*0.08,300)));
     const need=mins.reduce((a,v)=>a+v,0);
     if(need>left+0.01){if(mo===1)return{short:need};act.forEach((x,k)=>{const p=Math.min(x.bal,mins[k]*left/need);x.bal-=p});left=0}
@@ -1594,7 +1603,7 @@ function simulate(P,mode,budget){
 }
 function renderPayoff(P){
   document.querySelectorAll("#po-seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===PO_MODE));
-  const def=debtsOf(P).reduce((a,c)=>a+(+(P.budgets||{})[c]||0),0);
+  const def=debtsOf(P).filter(c=>+((P.cardInfo||{})[c]?.balance)>0).reduce((a,c)=>a+(+(P.budgets||{})[c]||0),0);
   $("po-budget").placeholder=def?String(def):"เช่น 10000";
   const B=P.payoffBudget??def,el=$("po-out");
   const r=B>0?simulate(P,PO_MODE,B):null;
