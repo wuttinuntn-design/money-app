@@ -10,8 +10,8 @@
 <title>รายรับรายจ่าย</title>
 <meta name="claude:search" content="แอปบันทึกรายรับรายจ่ายส่วนตัวสำหรับมือถือ หน้าตาแบบแอป iPhone บันทึกเงินเข้าออกตามหมวด ดูงบที่ใช้ได้วันนี้เป็นวงแหวน กราฟเส้นยอดใช้สะสมเทียบงบ ปฏิทินรายจ่าย ตั้งแผนงบรายเดือนและเป้าออมรายปี มีแป้นตัวเลขและปุ่มรายการที่ใช้บ่อยให้บันทึกได้ในแตะเดียว พร้อมกราฟเส้นรายรับรายจ่าย 12 เดือน กราฟเงินออมสะสม และกราฟโดนัทตามหมวด คล้ายแอปบัญชีครัวเรือน">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -455,11 +455,21 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <h2>งบตามหมวด</h2>
     <div class="card"><div class="rows" id="cat-bud"></div></div>
 
+    <div id="dd-wrap" hidden>
+      <h2>หนี้รวมจะลดลงแบบนี้</h2>
+      <div class="card">
+        <div class="readout" id="ddc-ro"></div>
+        <div class="chart" id="ddc" data-h="160"></div>
+      </div>
+      <p class="sub" id="dd-note">คาดการณ์จากหนี้คงเหลือ ดอกเบี้ย และแผนจ่ายต่อเดือนในแท็บแผน</p>
+    </div>
     <h2>จ่ายอะไร แต่ละเดือน</h2>
     <div class="card">
       <div class="fr" style="display:flex;align-items:center;gap:10px"><label for="cm-sel" style="flex:none">หมวด</label><select id="cm-sel" class="nodirty" style="flex:1;min-width:0;background:var(--fill);border:0;border-radius:8px;min-height:36px;padding:0 8px;font:inherit;color:inherit"></select></div>
       <div id="cm-sum" class="note" style="margin:10px 0 4px"></div>
-      <div id="cm-bars" class="cmb"></div>
+      <div class="readout" id="cmc-ro"></div>
+      <div class="chart" id="cmc" data-h="150"></div>
+      <div id="cm-bars" class="cmb" style="margin-top:8px"></div>
     </div>
     <p class="sub">ย้อนหลังสูงสุด 12 เดือน · เลือกหมวด เช่น หวย/สลาก เพื่อดูยอดแต่ละเดือน</p>
     <h2>ทั้งปี</h2>
@@ -494,6 +504,8 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <div class="card goal">
       <div class="note" style="font-size:15px">ออมสะสมทั้งหมด <span id="sv-since"></span></div>
       <div class="big num" id="sv-all">฿0</div>
+      <div class="readout" id="sva-ro" style="margin-top:6px"></div>
+      <div class="chart" id="sva" data-h="140"></div>
       <div id="sv-list" class="svl"></div>
     </div>
     <div class="card" style="margin-top:10px">
@@ -639,6 +651,17 @@ function storeFull(e){if(storeWarned)return;storeWarned=true;let n=0;try{for(let
   const t="พื้นที่เบราว์เซอร์เต็ม แต่รายการยังส่งขึ้น Sheet ปกติ · ดูที่ ตั้งค่า > พื้นที่ในเบราว์เซอร์นี้";
   setTimeout(()=>{let shown=false;try{shown=sessionStorage.getItem("upmoney.fullwarn")}catch(_){}if(!shown){try{toast(t)}catch(_){}try{sessionStorage.setItem("upmoney.fullwarn","1")}catch(_){}}
     try{renderStore()}catch(_){}},0)}
+/* projected total debt, month by month, from the payoff simulation */
+function drawDebtDown(){const w=document.getElementById("dd-wrap");if(!w)return;
+  const P=PLAN,def=debtsOf(P).reduce((a,c)=>a+(+(P.budgets||{})[c]||0),0),B=P.payoffBudget??def;
+  const r=B>0&&debtsOf(P).some(c=>+((P.cardInfo||{})[c]?.balance)>0)?simulate(JSON.parse(JSON.stringify(P)),P.payoffMode||"aval",B):null;
+  if(!r||!r.hist||r.hist.length<2){w.hidden=true;return}w.hidden=false;
+  const tot=r.hist.map(h=>h.reduce((a,v)=>a+v,0)),now=new Date(),L=tot.length-1;
+  const lab=i=>{const d=new Date(now.getFullYear(),now.getMonth()+i,1);return[d.getMonth(),d.getFullYear()]};
+  const tk=L<=6?tot.map((_,i)=>i):[0,Math.round(L/3),Math.round(2*L/3),L];
+  chart("ddc",{n:tot.length,def:0,label:"หนี้รวมคงเหลือที่คาดไว้",ticks:tk,xlab:i=>{const[m,y]=lab(i);return MON[m]+String(be(y)).slice(2)},
+    series:[{name:"หนี้รวม",col:"var(--orange)",vals:tot,area:true}],read:i=>{const[m,y]=lab(i);return ro(i?"สิ้น"+MONF[m]+" "+be(y):"ตอนนี้",[["หนี้รวม","var(--orange)",fmt(tot[i])],...(i?[["ลดไปแล้ว","var(--grn)",fmt(tot[0]-tot[i])]]:[])])}});
+  const[m,y]=lab(L);$("dd-note").textContent=(r.stuck?"ยังปิดไม่หมดใน 50 ปี":"หมดหนี้ราว "+MONF[m]+" "+be(y))+" · คาดการณ์จากหนี้คงเหลือ ดอกเบี้ย และแผนจ่ายในแท็บแผน"}
 /* spending per category, month by month (last 12 months): pick one category, or all to see the top ones each month */
 let cmCat=null;
 function drawCatMonths(){const sel=document.getElementById("cm-sel");if(!sel)return;
@@ -654,6 +677,10 @@ function drawCatMonths(){const sel=document.getElementById("cm-sel");if(!sel)ret
   const mx=Math.max(1,...rows.map(r=>r[2])),tot=rows.reduce((a,r)=>a+r[2],0),n=rows.filter(r=>r[2]>0).length;
   const col=cmCat==="*"?"var(--acc)":ccol(cmCat);
   $("cm-sum").innerHTML=cmCat==="*"?"รวม 12 เดือน <b>"+fmt(tot)+"</b>":"12 เดือนจ่าย <b>"+fmt(tot)+"</b>"+(n?" · เดือนที่มีจ่ายเฉลี่ย <b>"+fmt(tot/n)+"</b>":" · ยังไม่มีรายการ");
+  {const ch=rows.slice().reverse(),L=ch.length-1,avg=n?tot/n:0;
+   chart("cmc",{n:ch.length,def:L,max:L,label:"ยอดรายเดือนของหมวดที่เลือก",ticks:ch.length>4?[0,Math.floor(L/2),L]:ch.map((_,i)=>i),xlab:i=>MON[ch[i][1]],
+     series:[...(n>1?[{name:"เฉลี่ย",col:"var(--ref)",vals:ch.map(()=>avg),dash:true}]:[]),{name:cmCat==="*"?"รวมทุกหมวด":cmCat,col,vals:ch.map(r=>r[2]),area:true}],
+     read:i=>ro(MONF[ch[i][1]]+" "+be(ch[i][0]),[[cmCat==="*"?"ทุกหมวด":cmCat,col,fmt(ch[i][2])],...(n>1?[["เฉลี่ย","",fmt(avg),1]]:[])])})}
   $("cm-bars").innerHTML=rows.map(([y,m,v,top])=>'<div><span>'+MON[m]+" "+String(be(y)).slice(2)+'</span><i style="width:'+(v/mx*100).toFixed(1)+'%;background:'+col+'"></i><b>'+(v?fmt(v):"–")+'</b>'+(top?'<small>'+esc(top)+'</small>':'')+'</div>').join("")}
 document.getElementById("cm-sel").addEventListener("change",e=>{cmCat=e.target.value;drawCatMonths()});
 /* what is using this site's localStorage: the app's own keys and anything other pages under the same github.io name left there */
@@ -1236,13 +1263,15 @@ function renderYear(){
   const sser=[{name:"ออมสะสม",col:"var(--grn)",vals:cs,area:true}];if(g>0)sser.unshift({name:"ตามเป้า",col:"var(--ref)",vals:gp,dash:true});
   chart("ys",{n:12,def:last,max:last,label:"เงินออมสะสมเทียบเป้า",ticks:[0,3,6,9,11],xlab:k=>MON[k],series:sser,
     read:k=>{const it=[["ออมสะสม","var(--grn)",fmt(cs[k]??0)]];if(g>0)it.push(["ตามเป้า","",fmt(gp[k]),1]);return ro("ถึงสิ้น"+MONF[k],it)}});
-  drawCatMonths();
+  drawCatMonths();drawDebtDown();
   {/* all-time savings, carried across years: each month = income − spending */
    const byM={};for(const t of all())if(t.date){const k=t.date.slice(0,7);byM[k]=(byM[k]||0)+(t.type==="in"?t.amount:-t.amount)}
    const ks=Object.keys(byM).sort(),cur=ymd(new Date()).slice(0,7);let run=0;const rows=ks.filter(k=>k<=cur).map(k=>(run+=byM[k],[k,byM[k],run]));
    setNum("sv-all",run,baht);$("sv-all").style.color=run<0?"var(--red)":"";
    const mn=k=>MONF[+k.slice(5)-1]+" "+be(+k.slice(0,4));
    $("sv-since").textContent=rows.length?"· ตั้งแต่ "+MON[+rows[0][0].slice(5)-1]+" "+be(+rows[0][0].slice(0,4)):"";
+   {const R=rows.slice(-24),L=R.length-1;if(R.length)chart("sva",{n:R.length,def:L,max:L,label:"เงินออมสะสมรายเดือน",ticks:R.length>4?[0,Math.floor(L/2),L]:R.map((_,i)=>i),xlab:i=>MON[+R[i][0].slice(5)-1],
+     series:[{name:"ออมสะสม",col:"var(--grn)",vals:R.map(r=>r[2]),area:true}],read:i=>ro("ถึงสิ้น"+mn(R[i][0]),[["ออมสะสม","var(--grn)",fmt(R[i][2])],["เดือนนั้น",R[i][1]>=0?"var(--grn)":"var(--red)",(R[i][1]>=0?"+":"−")+fmt(Math.abs(R[i][1]))]])})}
    $("sv-list").innerHTML=rows.slice(-12).reverse().map(([k,v,r])=>'<div><span>'+mn(k)+'</span><b class="'+(v<0?"neg":"")+'">'+(v>=0?"+":"−")+fmt(Math.abs(v))+'</b><span>รวม '+fmt(r)+'</span></div>').join("")||'<div><span>ยังไม่มีรายการ</span></div>'}
   const bc={};for(const t of yr)if(t.type==="out")bc[t.cat]=(bc[t.cat]||0)+t.amount;
   donut($("y-donut"),Object.entries(bc),"รายจ่ายรวม","ยังไม่มีรายจ่ายในปีนี้");
