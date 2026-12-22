@@ -21,7 +21,7 @@
 --fill:light-dark(#e5e5ea,#2c2c2e);--blue:light-dark(#007aff,#0a84ff);--red:light-dark(#ff3b30,#ff453a);
 --grn:light-dark(#248a3d,#30d158);--ref:light-dark(#8e8e93,#8e8e93);
 --c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
---c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263);--c0:light-dark(#8e8e93,#636366);
+--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263);--c0:light-dark(#8e8e93,#636366);--c9:light-dark(#0a8f8f,#2ec4c4);--c10:light-dark(#b8860b,#e0b13a);
 --bar:light-dark(rgba(249,249,249,.82),rgba(22,22,24,.82));--acc:var(--blue);--on-acc:#fff;--orange:light-dark(#c75f00,#ff9f0a);
 --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -75,6 +75,9 @@ h2{font-size:22px;letter-spacing:-.01em;margin:26px 4px 10px;font-weight:700}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .trio div{padding:12px 14px}.trio div+div{border-inline-start:1px solid var(--sep)}
 .btn.pay{width:100%;margin-top:8px;min-height:36px;font-size:14px;color:var(--acc)}
+.cmb>div{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.cmb>div>span:first-child{color:var(--mute)}.cmb i{display:block;height:10px;border-radius:0 5px 5px 0;min-width:2px}.cmb b{font-variant-numeric:tabular-nums;font-weight:600}
+.cmb small{grid-column:2/4;color:var(--mute);font-size:12px;margin-top:-4px}
 .ringcard{display:flex;flex-direction:column;align-items:center;gap:8px}
 .ringcard .ring{width:160px;height:160px}.hero{grid-template-columns:minmax(0,1fr)}
 .real{margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
@@ -452,6 +455,13 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <h2>งบตามหมวด</h2>
     <div class="card"><div class="rows" id="cat-bud"></div></div>
 
+    <h2>จ่ายอะไร แต่ละเดือน</h2>
+    <div class="card">
+      <div class="fr" style="display:flex;align-items:center;gap:10px"><label for="cm-sel" style="flex:none">หมวด</label><select id="cm-sel" class="nodirty" style="flex:1;min-width:0;background:var(--fill);border:0;border-radius:8px;min-height:36px;padding:0 8px;font:inherit;color:inherit"></select></div>
+      <div id="cm-sum" class="note" style="margin:10px 0 4px"></div>
+      <div id="cm-bars" class="cmb"></div>
+    </div>
+    <p class="sub">ย้อนหลังสูงสุด 12 เดือน · เลือกหมวด เช่น หวย/สลาก เพื่อดูยอดแต่ละเดือน</p>
     <h2>ทั้งปี</h2>
     <div class="ctrl">
       <button class="btn sq" id="y-prev" aria-label="ปีก่อน">‹</button>
@@ -549,11 +559,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
 <script>
 {
 const CATS={
-  out:["อาหาร","เดินทาง","บ้าน/บิล","ช้อปปิ้ง","สุขภาพ","บันเทิง","ครอบครัว","การศึกษา","ผ่อน/หนี้","อื่นๆ"],
+  out:["อาหาร","เดินทาง","บ้าน/บิล","ค่ามือถือ","ช้อปปิ้ง","สุขภาพ","บันเทิง","ครอบครัว","การศึกษา","หวย/สลาก","ผ่อน/หนี้","อื่นๆ"],
   in:["เงินเดือน","งานเสริม","ขายของ","ดอกเบี้ย/ปันผล","ได้รับ","อื่นๆ"]
 };
 /* each category keeps its own colour everywhere */
-const CCOL={"อาหาร":"--c2","เดินทาง":"--c1","บ้าน/บิล":"--c3","ช้อปปิ้ง":"--c5","สุขภาพ":"--c6","บันเทิง":"--c7","ครอบครัว":"--c4","การศึกษา":"--c8","ผ่อน/หนี้":"--c0","อื่นๆ":"--c0"};
+const CCOL={"อาหาร":"--c2","เดินทาง":"--c1","บ้าน/บิล":"--c3","ช้อปปิ้ง":"--c5","สุขภาพ":"--c6","บันเทิง":"--c7","ครอบครัว":"--c4","การศึกษา":"--c8","ค่ามือถือ":"--c9","หวย/สลาก":"--c10","ผ่อน/หนี้":"--c0","อื่นๆ":"--c0"};
 const ini=c=>{c=String(c||"?");if(c.startsWith("บัตร ")||c.startsWith("หนี้ "))c=c.slice(c.indexOf(" ")+1).toUpperCase();return c.replace(/^[เแโใไ]/,"").charAt(0)};
 const cardCat=n=>"บัตร "+n;
 const LOAN="สินเชื่อ ",loanCat=n=>LOAN+n,isLoan=c=>String(c).startsWith(LOAN),isDebt=c=>String(c).startsWith("บัตร ")||isLoan(c);
@@ -568,7 +578,8 @@ const debtsOf=P=>[...(P.cards||[]).map(cardCat),...(P.loans||[]).map(loanCat)];
 const IC={"อาหาร":"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.5 2-2.5 7 0 9v9","เดินทาง":"M5 16V12l2-5h10l2 5v4zM5 12h14M7 16v2M17 16v2M8.5 14h.01M15.5 14h.01",
 "บ้าน/บิล":"M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6","ช้อปปิ้ง":"M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2","สุขภาพ":"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10zM9.5 11h5M12 8.5v5",
 "บันเทิง":"M4 5h16v14H4zM10 9l5 3-5 3z","ครอบครัว":"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5.5a3 3 0 0 1 0 5.5M18 15c2 .6 3 2.2 3 5",
-"การศึกษา":"M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5","ผ่อน/หนี้":"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+"การศึกษา":"M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5","ค่ามือถือ":"M8 2.5h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.5h2",
+"หวย/สลาก":"M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM9 6v12M13 10h4M13 14h3","ผ่อน/หนี้":"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
 "เงินเดือน":"M4 8h16v11H4zM9 8V5h6v3M4 13h16","งานเสริม":"M5 6h14v9H5zM3 18h18","ขายของ":"M3 12V4h8l9 9-8 8zM7.5 7.5h.01",
 "ดอกเบี้ย/ปันผล":"M3 17l6-6 4 4 8-8M15 7h6v6","ได้รับ":"M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3-5 0M12 7c1-3 5-3 5 0"};
 const IC_CARD="M3 6h18v12H3zM3 10h18M7 15h3",IC_LOAN="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",IC_MORE="M6 12h.01M12 12h.01M18 12h.01";
@@ -628,6 +639,23 @@ function storeFull(e){if(storeWarned)return;storeWarned=true;let n=0;try{for(let
   const t="พื้นที่เบราว์เซอร์เต็ม แต่รายการยังส่งขึ้น Sheet ปกติ · ดูที่ ตั้งค่า > พื้นที่ในเบราว์เซอร์นี้";
   setTimeout(()=>{let shown=false;try{shown=sessionStorage.getItem("upmoney.fullwarn")}catch(_){}if(!shown){try{toast(t)}catch(_){}try{sessionStorage.setItem("upmoney.fullwarn","1")}catch(_){}}
     try{renderStore()}catch(_){}},0)}
+/* spending per category, month by month (last 12 months): pick one category, or all to see the top ones each month */
+let cmCat=null;
+function drawCatMonths(){const sel=document.getElementById("cm-sel");if(!sel)return;
+  const now=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push([d.getFullYear(),d.getMonth()])}
+  const from=ms[0][0]+"-"+pad(ms[0][1]+1),byCat={},byM={};
+  for(const t of all())if(t.type==="out"&&t.date&&t.date.slice(0,7)>=from){const k=t.date.slice(0,7);byCat[t.cat]=(byCat[t.cat]||0)+t.amount;(byM[k]=byM[k]||{})[t.cat]=(byM[k][t.cat]||0)+t.amount}
+  const cats=[...new Set([...catsOf("out"),...Object.keys(byCat)])].sort((a,b)=>(byCat[b]||0)-(byCat[a]||0));
+  if(cmCat&&!cats.includes(cmCat)&&cmCat!=="*")cmCat=null;if(!cmCat)cmCat="*";
+  sel.innerHTML='<option value="*">ทุกหมวด</option>'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(isDebt(c)?(isLoan(c)?"สินเชื่อ ":"บัตร ")+dname(c):c)+(byCat[c]?" · "+fmt(byCat[c]):"")+'</option>').join("");sel.value=cmCat;
+  let rows=ms.map(([y,m])=>{const k=y+"-"+pad(m+1),o=byM[k]||{};const v=cmCat==="*"?Object.values(o).reduce((a,b)=>a+b,0):(o[cmCat]||0);
+    const top=cmCat==="*"?Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,a])=>dname(c)+" "+short(a)).join(" · "):"";return[y,m,v,top]}).reverse();
+  {const first=Object.keys(byM).sort()[0];if(first)while(rows.length>1&&rows[rows.length-1][0]+"-"+pad(rows[rows.length-1][1]+1)<first)rows.pop()}
+  const mx=Math.max(1,...rows.map(r=>r[2])),tot=rows.reduce((a,r)=>a+r[2],0),n=rows.filter(r=>r[2]>0).length;
+  const col=cmCat==="*"?"var(--acc)":ccol(cmCat);
+  $("cm-sum").innerHTML=cmCat==="*"?"รวม 12 เดือน <b>"+fmt(tot)+"</b>":"12 เดือนจ่าย <b>"+fmt(tot)+"</b>"+(n?" · เดือนที่มีจ่ายเฉลี่ย <b>"+fmt(tot/n)+"</b>":" · ยังไม่มีรายการ");
+  $("cm-bars").innerHTML=rows.map(([y,m,v,top])=>'<div><span>'+MON[m]+" "+String(be(y)).slice(2)+'</span><i style="width:'+(v/mx*100).toFixed(1)+'%;background:'+col+'"></i><b>'+(v?fmt(v):"–")+'</b>'+(top?'<small>'+esc(top)+'</small>':'')+'</div>').join("")}
+document.getElementById("cm-sel").addEventListener("change",e=>{cmCat=e.target.value;drawCatMonths()});
 /* what is using this site's localStorage: the app's own keys and anything other pages under the same github.io name left there */
 function renderStore(){const el=document.getElementById("st-list");if(!el)return;const L=[];let tot=0;
   try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),n=(k.length+(localStorage.getItem(k)||"").length)*2;tot+=n;L.push([k,n])}}catch(_){}
@@ -1208,6 +1236,7 @@ function renderYear(){
   const sser=[{name:"ออมสะสม",col:"var(--grn)",vals:cs,area:true}];if(g>0)sser.unshift({name:"ตามเป้า",col:"var(--ref)",vals:gp,dash:true});
   chart("ys",{n:12,def:last,max:last,label:"เงินออมสะสมเทียบเป้า",ticks:[0,3,6,9,11],xlab:k=>MON[k],series:sser,
     read:k=>{const it=[["ออมสะสม","var(--grn)",fmt(cs[k]??0)]];if(g>0)it.push(["ตามเป้า","",fmt(gp[k]),1]);return ro("ถึงสิ้น"+MONF[k],it)}});
+  drawCatMonths();
   {/* all-time savings, carried across years: each month = income − spending */
    const byM={};for(const t of all())if(t.date){const k=t.date.slice(0,7);byM[k]=(byM[k]||0)+(t.type==="in"?t.amount:-t.amount)}
    const ks=Object.keys(byM).sort(),cur=ymd(new Date()).slice(0,7);let run=0;const rows=ks.filter(k=>k<=cur).map(k=>(run+=byM[k],[k,byM[k],run]));
