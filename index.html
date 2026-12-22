@@ -749,6 +749,7 @@ function mergePlan(mine,theirs){
   m.months=m.months||{};for(const[k,v]of Object.entries(theirs.months||{}))if(!(k in m.months))m.months[k]=v;
   for(const L of["goals","recurring"]){const a=m[L]||[];for(const g of theirs[L]||[])if(!a.some(x=>x.id===g.id))a.push(g);if(a.length)m[L]=a}
   {const a=m.recSkip||[];for(const x of theirs.recSkip||[])if(!a.includes(x))a.push(x);if(a.length)m.recSkip=a.slice(-200)}
+  {const a=m.recOff||[];for(const x of theirs.recOff||[])if(!a.includes(x))a.push(x);if(a.length){m.recOff=a;m.recurring=(m.recurring||[]).filter(r=>!a.includes(r.id))}}   // a recurring item stopped anywhere stays stopped
   return m}
 async function putPlan(p){
   p._base=PLAN._ts||0;p._ts=Date.now();phAdd(PLAN);
@@ -1604,12 +1605,12 @@ $("rec-add").addEventListener("click",()=>{
   toast("เพิ่มรายการประจำแล้ว");
 });
 $("rec-list").addEventListener("click",e=>{const b=e.target.closest("button[data-rrm]");if(!b)return;
-  const P=JSON.parse(JSON.stringify(PLAN));const old=P.recurring||[];P.recurring=old.filter(r=>r.id!==b.dataset.rrm);
-  putPlan(P);drawRecForm();toast("ลบรายการประจำแล้ว (รายการที่ลงไปแล้วยังอยู่)",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q.recurring=old;putPlan(Q);drawRecForm()})});
+  const P=JSON.parse(JSON.stringify(PLAN));const old=P.recurring||[],rid=b.dataset.rrm;P.recurring=old.filter(r=>r.id!==rid);P.recOff=[...(P.recOff||[]).filter(x=>x!==rid),rid];
+  putPlan(P);drawRecForm();toast("ลบรายการประจำแล้ว (รายการที่ลงไปแล้วยังอยู่)",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q.recurring=old;Q.recOff=(Q.recOff||[]).filter(x=>x!==rid);putPlan(Q);drawRecForm()})});
 function runRecurring(){
   if(recDone)return;recDone=true;
   const now=new Date(),today=ymd(now),cur=mkey(now.getFullYear(),now.getMonth()),skip=PLAN.recSkip||[];let n=0;
-  for(const r of PLAN.recurring||[]){
+  for(const r of PLAN.recurring||[]){if((PLAN.recOff||[]).includes(r.id))continue;
     let[y,m]=String(r.start||cur).split("-").map(Number);m--;
     {const lim=new Date(now.getFullYear(),now.getMonth()-11,1);if(new Date(y,m,1)<lim){y=lim.getFullYear();m=lim.getMonth()}}
     while(mkey(y,m)<=cur){
