@@ -74,6 +74,9 @@ h2{font-size:22px;letter-spacing:-.01em;margin:26px 4px 10px;font-weight:700}
 .rlg span{display:flex;align-items:center;gap:3px}.rlg i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .trio div{padding:12px 14px}.trio div+div{border-inline-start:1px solid var(--sep)}
+.btn.pay{width:100%;margin-top:8px;min-height:36px;font-size:14px;color:var(--acc)}
+.ringcard{display:flex;flex-direction:column;align-items:center;gap:8px}
+.ringcard .ring{width:160px;height:160px}.hero{grid-template-columns:minmax(0,1fr)}
 .real{margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .real .rh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 0;font-size:15px}.real .rh span{color:var(--mute);font-size:13px}
 .real .trio.flat{margin-top:0;background:none;border-radius:0}.real .trio b{font-size:22px}
@@ -275,17 +278,6 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
         <div class="big num" id="h-big">฿0</div>
         <div class="note" id="h-note"></div>
       </div>
-      <div class="rwrap">
-      <svg class="ring" id="rings" viewBox="0 0 120 120" role="img" aria-label="วงแหวนงบ">
-        <circle class="tr" cx="60" cy="60" r="52" stroke="var(--acc)"/>
-        <circle class="pg" id="ring" cx="60" cy="60" r="52" stroke="var(--acc)" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
-        <circle class="tr" cx="60" cy="60" r="37" stroke="var(--orange)"/>
-        <circle class="pg" id="ring2" cx="60" cy="60" r="37" stroke="var(--orange)" transform="rotate(-90 60 60)" stroke-dasharray="232.5" stroke-dashoffset="232.5"/>
-        <circle class="tr" cx="60" cy="60" r="22" stroke="var(--grn)"/>
-        <circle class="pg" id="ring3" cx="60" cy="60" r="22" stroke="var(--grn)" transform="rotate(-90 60 60)" stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
-      </svg>
-      <div class="rlg" aria-hidden="true"><span><i style="background:var(--acc)"></i><em id="ring-t" style="font-style:normal">วัน</em></span><span><i style="background:var(--orange)"></i><em id="ring-t2" style="font-style:normal">เดือน</em></span><span><i style="background:var(--grn)"></i><em id="ring-t3" style="font-style:normal">ออม</em></span></div>
-      </div>
     </div>
     <div class="real">
       <div class="rh"><b>เงินจริงเดือนนี้</b><span id="r-mon"></span></div>
@@ -296,18 +288,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       </div>
       <div class="rp" id="r-plan"></div>
     </div>
-    <button class="wbtn" id="wrap-open" type="button"><span class="wi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span><b>สรุปเดือนนี้</b><small id="wrap-sub">ดูภาพรวม แล้วบันทึกเป็นรูป</small></span><span class="ch" aria-hidden="true">›</span></button>
 
-    <h2>ยอดใช้สะสมเดือนนี้</h2>
-    <div class="card">
-      <div class="readout" id="cum-ro"></div>
-      <div class="chart" id="cum" data-h="170"></div>
-    </div>
-    <p class="sub">เส้นประ = แผน (หนี้/รายการประจำนับตามวันจ่าย ที่เหลือเฉลี่ยรายวัน) · แดงต่ำกว่า = ตามแผน</p>
-
-    <h2 id="cal-title">ปฏิทิน</h2>
-    <div class="card"><div class="cal" id="cal"></div><div class="heatlg" aria-hidden="true">น้อย<i style="background:color-mix(in srgb,var(--red) 10%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 25%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 53%,transparent)"></i>มาก</div></div>
-    <p class="sub">สีเข้ม = ใช้เยอะ · จุดแดง = เกินงบวันนั้น · แตะวันดูรายการ</p>
 
     <h2 id="day-title">รายการวันนี้</h2>
     <ul class="tx" id="day-list"></ul>
@@ -317,11 +298,6 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="card"><div class="rows" id="debt"></div></div>
       <p class="sub">จ่ายแล้ว = รายการหมวดบัตร/สินเชื่อเดือนนี้</p>
     </div>
-    <h2>สัดส่วนรายจ่ายเดือนนี้</h2>
-    <div class="card"><div class="donut" id="m-donut"></div></div>
-    <p class="sub">แตะหมวดเพื่อดูยอด</p>
-    <h2>งบตามหมวด</h2>
-    <div class="card"><div class="rows" id="cat-bud"></div></div>
   </section>
 
   <section class="view" id="v-list">
@@ -364,7 +340,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="abar" id="p-abar" aria-hidden="true"></div>
       <div class="arow"><i style="background:var(--grn)"></i><span>ออม</span><b id="p-asave">0</b></div>
       <div class="arow"><i style="background:var(--acc)"></i><span>วางแผนแล้ว <small>งบ/วัน <span id="p-day">0</span></small></span><b id="p-spend">0</b></div>
-      <div class="arow" id="p-leftrow"><i class="left"></i><span id="p-leftlbl">ยังไม่จัดสรร</span><b id="p-left">0</b></div>
+      <div class="arow" id="p-leftrow"><i class="left"></i><span id="p-leftlbl">เงินที่ยังไม่มีแผนใช้</span><b id="p-left">0</b></div>
     </div>
     <p class="sub" id="p-spendnote"></p>
     <p class="sl" style="margin-top:24px">บัตรเครดิต / สินเชื่อ (ยอดที่ต้องจ่ายต่อเดือน)</p>
@@ -442,6 +418,41 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
   </section>
 
   <section class="view" id="v-year">
+    <h2 style="margin-top:4px">เดือนนี้</h2>
+    <div class="card ringcard">
+      <div class="rwrap">
+      <svg class="ring" id="rings" viewBox="0 0 120 120" role="img" aria-label="วงแหวนงบ">
+        <circle class="tr" cx="60" cy="60" r="52" stroke="var(--acc)"/>
+        <circle class="pg" id="ring" cx="60" cy="60" r="52" stroke="var(--acc)" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+        <circle class="tr" cx="60" cy="60" r="37" stroke="var(--orange)"/>
+        <circle class="pg" id="ring2" cx="60" cy="60" r="37" stroke="var(--orange)" transform="rotate(-90 60 60)" stroke-dasharray="232.5" stroke-dashoffset="232.5"/>
+        <circle class="tr" cx="60" cy="60" r="22" stroke="var(--grn)"/>
+        <circle class="pg" id="ring3" cx="60" cy="60" r="22" stroke="var(--grn)" transform="rotate(-90 60 60)" stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+      </svg>
+      <div class="rlg" aria-hidden="true"><span><i style="background:var(--acc)"></i><em id="ring-t" style="font-style:normal">วัน</em></span><span><i style="background:var(--orange)"></i><em id="ring-t2" style="font-style:normal">เดือน</em></span><span><i style="background:var(--grn)"></i><em id="ring-t3" style="font-style:normal">ออม</em></span></div>
+      </div>
+      <div class="note">วงนอก = วันนี้ · กลาง = เดือนนี้ · ใน = ออม (เทียบกับงบ/เป้า)</div>
+    </div>
+    <button class="wbtn" id="wrap-open" type="button"><span class="wi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span><b>สรุปเดือนนี้</b><small id="wrap-sub">ดูภาพรวม แล้วบันทึกเป็นรูป</small></span><span class="ch" aria-hidden="true">›</span></button>
+
+    <h2>ยอดใช้สะสมเดือนนี้</h2>
+    <div class="card">
+      <div class="readout" id="cum-ro"></div>
+      <div class="chart" id="cum" data-h="170"></div>
+    </div>
+    <p class="sub">เส้นประ = แผน (หนี้/รายการประจำนับตามวันจ่าย ที่เหลือเฉลี่ยรายวัน) · แดงต่ำกว่า = ตามแผน</p>
+
+    <h2 id="cal-title">ปฏิทิน</h2>
+    <div class="card"><div class="cal" id="cal"></div><div class="heatlg" aria-hidden="true">น้อย<i style="background:color-mix(in srgb,var(--red) 10%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 25%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--red) 53%,transparent)"></i>มาก</div></div>
+    <p class="sub">สีเข้ม = ใช้เยอะ · จุดแดง = เกินงบวันนั้น · แตะวันดูรายการ</p>
+
+    <h2>สัดส่วนรายจ่ายเดือนนี้</h2>
+    <div class="card"><div class="donut" id="m-donut"></div></div>
+    <p class="sub">แตะหมวดเพื่อดูยอด</p>
+    <h2>งบตามหมวด</h2>
+    <div class="card"><div class="rows" id="cat-bud"></div></div>
+
+    <h2>ทั้งปี</h2>
     <div class="ctrl">
       <button class="btn sq" id="y-prev" aria-label="ปีก่อน">‹</button>
       <div class="mon" id="y-lbl"></div>
@@ -497,7 +508,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
   <button data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>รายการ</button>
   <button class="add" id="fab" aria-label="เพิ่มรายการ"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
   <button data-v="plan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>แผน</button>
-  <button data-v="year"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายปี</button>
+  <button data-v="year"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>สรุป</button>
 </nav>
 
 <div id="scrim"></div>
@@ -590,7 +601,7 @@ const MONF=["มกราคม","กุมภาพันธ์","มีนา�
 const be=y=>y+543;
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const TITLES={today:"วันนี้",list:"รายการ",plan:"แผน",year:"รายปี"};
+const TITLES={today:"วันนี้",list:"รายการ",plan:"แผน",year:"สรุป"};
 
 /* ---------- mode ---------- */
 const ART=!!window.claude?.use;                 // running inside claude.ai
@@ -913,7 +924,7 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?"เดือนนี้ใช้เกินงบแล้ว":left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = งบที่เหลือ ÷ '+daysLeft+' วันที่เหลือ'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · ยังไม่จัดสรร "+baht(un):""})()+'</span>';
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = งบที่เหลือ ÷ '+daysLeft+' วันที่เหลือ'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
@@ -993,7 +1004,8 @@ function renderDebt(y,m,mt){
     const right=full?(left>0?"เหลือ "+fmt(left):"จ่ายครบแล้ว"):"";
     const bal=+((PLAN.cardInfo||{})[c]?.balance)||0,line=[full?(isLoan(c)?"ค่างวด ":"ยอดเต็ม ")+fmt(full):"",plan&&plan!==full?"แผนจ่าย "+fmt(plan):"","จ่ายแล้ว "+fmt(pd),isLoan(c)&&bal?"หนี้คงเหลือ "+fmt(bal):"",isLoan(c)&&endTxt(c)?"จบ "+endTxt(c):""].filter(Boolean).join(" · ");
     const owe=full?full-Math.max(plan,pd):0,it=estInt(owe,c);if(it>0)ti+=it;
-    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div></div>'});
+    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div>'+
+      (()=>{const due=Math.round(((plan||full)-pd)*100)/100;return due>0?'<button class="btn pay" type="button" data-pay="'+esc(c)+'" data-amt="'+due+'">บันทึกจ่าย '+fmt(due)+'</button>':''})()+'</div>'});
   if(ti>0)rows.push('<div class="note">ดอกเบี้ยเป็นค่าประมาณ ของจริงอาจสูงกว่า</div>');
   if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกก้อน</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div>'+(ti>0?'<div class="note" style="color:var(--red)">ดอกเบี้ยรวมประมาณ '+fmt(ti)+' บาท/เดือน</div>':'')+'</div>');
   $("debt").innerHTML=rows.join("");
@@ -1104,10 +1116,10 @@ function planPreview(){
   $("p-spend").textContent=fmt(spend);$("p-day").textContent=fmt(spend/D);
   {const inc=+p.income||0,sv=+p.save||0,left=inc-sv-spend,over=left<0;
    $("p-asave").textContent=fmt(sv);$("p-left").textContent=fmt(Math.abs(left));
-   $("p-leftlbl").textContent=over?"เกินรายรับ":"ยังไม่จัดสรร";$("p-leftrow").classList.toggle("over",over);
+   $("p-leftlbl").textContent=over?"เกินรายรับ":"เงินที่ยังไม่มีแผนใช้";$("p-leftrow").classList.toggle("over",over);
    const tot=Math.max(inc,sv+spend)||1,w=v=>(Math.max(0,v)/tot*100).toFixed(2)+"%";
    $("p-abar").innerHTML='<span style="width:'+w(sv)+';background:var(--grn)"></span><span style="width:'+w(Math.min(spend,Math.max(0,inc-sv)||spend))+';background:var(--acc)"></span>'+(over?'<span style="width:'+w(-left)+';background:var(--red)"></span>':'');
-   $("p-spendnote").textContent=inc>0?"รายรับ "+fmt(inc)+" = ออม + วางแผนแล้ว + "+(over?"(เกิน)":"ยังไม่จัดสรร")+" · ออมทั้งปี "+fmt(g):"ใส่รายรับเพื่อดูว่าเหลือเงินยังไม่จัดสรรเท่าไร"}
+   $("p-spendnote").textContent=inc>0?"รายรับ "+fmt(inc)+" = ออม + วางแผนแล้ว + "+(over?"(เกิน)":"เงินที่ยังไม่มีแผนใช้")+" · ออมทั้งปี "+fmt(g):"ใส่รายรับเพื่อดูว่ามีเงินที่ยังไม่มีแผนใช้เท่าไร"}
   const card=cardsOf().reduce((a,c)=>a+(+p.budgets[c]||0),0);
   {const sv=PLAN;PLAN=P;
    document.querySelectorAll("#p-cards [data-hint]").forEach(el=>{const c=el.dataset.hint,full=+p.due[c]||0,pl=+p.budgets[c]||0;
@@ -1256,6 +1268,9 @@ function openSheet(id,date){
   snap();
 }
 function closeSheet(){$("sheet").classList.remove("open");$("scrim").classList.remove("open");editId=null;snap()}
+/* one tap from "หนี้เดือนนี้": the entry sheet opens on that card/loan with what is left of this month's plan filled in */
+function payDebt(c,amt){openSheet(null,ymd(new Date()));setType("out");shCat=c;drawCats();setAmt(String(amt));snap();setTimeout(()=>{const b=document.querySelector("#sh-cats .on");if(b)b.scrollIntoView({inline:"center",block:"nearest"})},60)}
+$("debt").addEventListener("click",e=>{const b=e.target.closest("[data-pay]");if(b)payDebt(b.dataset.pay,+b.dataset.amt)});
 $("fab").addEventListener("click",()=>openSheet(null,view==="today"?selDay:null));
 $("scrim").addEventListener("click",closeSheet);
 $("sh-cancel").addEventListener("click",closeSheet);
@@ -1339,7 +1354,7 @@ document.addEventListener("click",e=>{
   const ed=e.target.closest("button[data-ed]");if(ed){openSheet(ed.dataset.ed);return}
   const dl=e.target.closest("button[data-del]");if(dl){const id=dl.dataset.del,t=TX.get(id);if(t){delTx(id);buzz();toast("ลบรายการแล้ว",()=>putTx(id,t))}return}
   const r=e.target.closest("ul.tx button[data-id]");if(r){if(r._swiped)return;if(r._open){setOpen(r,false);return}openSheet(r.dataset.id);return}
-  const c=e.target.closest("#cal button[data-d]");if(c){selDay=c.dataset.d;renderToday()}
+  const c=e.target.closest("#cal button[data-d]");if(c){selDay=c.dataset.d;go("today");setTimeout(()=>$("day-title").scrollIntoView({block:"start",behavior:"smooth"}),50)}
 });
 
 $("l-prev").addEventListener("click",()=>{let[y,m]=lMonth;m--;if(m<0){m=11;y--}lMonth=[y,m];renderList()});
