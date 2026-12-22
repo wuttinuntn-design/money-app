@@ -74,6 +74,10 @@ h2{font-size:22px;letter-spacing:-.01em;margin:26px 4px 10px;font-weight:700}
 .rlg span{display:flex;align-items:center;gap:3px}.rlg i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .trio div{padding:12px 14px}.trio div+div{border-inline-start:1px solid var(--sep)}
+.real{margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
+.real .rh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 0;font-size:15px}.real .rh span{color:var(--mute);font-size:13px}
+.real .trio.flat{margin-top:0;background:none;border-radius:0}.real .trio b{font-size:22px}
+.rp{padding:10px 14px 12px;border-top:1px solid var(--sep);font-size:13px;color:var(--mute);line-height:1.5}.rp b{color:var(--ink);font-weight:600}
 .trio small{display:block;font-size:13px;color:var(--mute)}
 .trio b{font-size:20px;font-weight:600;letter-spacing:-.01em}
 .chart{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -283,10 +287,14 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="rlg" aria-hidden="true"><span><i style="background:var(--acc)"></i><em id="ring-t" style="font-style:normal">วัน</em></span><span><i style="background:var(--orange)"></i><em id="ring-t2" style="font-style:normal">เดือน</em></span><span><i style="background:var(--grn)"></i><em id="ring-t3" style="font-style:normal">ออม</em></span></div>
       </div>
     </div>
-    <div class="trio">
-      <div><small>ใช้เดือนนี้</small><b class="num" id="s-today">0</b></div>
-      <div><small>งบเดือนนี้</small><b class="num" id="s-daily">0</b></div>
-      <div><small>เดือนนี้เหลือ</small><b class="num" id="s-month">0</b></div>
+    <div class="real">
+      <div class="rh"><b>เงินจริงเดือนนี้</b><span id="r-mon"></span></div>
+      <div class="trio flat">
+        <div><small>รับจริง</small><b class="num" id="r-in" style="color:var(--grn)">0</b></div>
+        <div><small>จ่ายจริง</small><b class="num" id="r-out" style="color:var(--red)">0</b></div>
+        <div><small>คงเหลือ</small><b class="num" id="r-left">0</b></div>
+      </div>
+      <div class="rp" id="r-plan"></div>
     </div>
     <button class="wbtn" id="wrap-open" type="button"><span class="wi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span><b>สรุปเดือนนี้</b><small id="wrap-sub">ดูภาพรวม แล้วบันทึกเป็นรูป</small></span><span class="ch" aria-hidden="true">›</span></button>
 
@@ -352,6 +360,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="fr"><label for="p-save">เก็บออมต่อเดือน</label><input type="number" inputmode="decimal" id="p-save" min="0" placeholder="5,000"></div>
     </div>
     <div class="alloc">
+      <div class="note" style="margin-bottom:8px">แบ่งรายรับตามแผน · ยังไม่ใช่เงินจริง (เงินจริงดูหน้าวันนี้)</div>
       <div class="abar" id="p-abar" aria-hidden="true"></div>
       <div class="arow"><i style="background:var(--grn)"></i><span>ออม</span><b id="p-asave">0</b></div>
       <div class="arow"><i style="background:var(--acc)"></i><span>วางแผนแล้ว <small>งบ/วัน <span id="p-day">0</span></small></span><b id="p-spend">0</b></div>
@@ -897,9 +906,15 @@ function renderToday(){
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
     $("h-note").innerHTML='ตั้งงบที่แท็บ <b>แผน</b> เพื่อให้แอปคำนวณว่าแต่ละวันใช้ได้เท่าไร';
   }
-  setNum("s-today",spentMonth,fmt);
-  setNum("s-daily",B>0?B:null,fmt);
-  const ml=B-spentMonth;setNum("s-month",B>0?ml:null,fmt);$("s-month").style.color=B>0&&ml<0?"var(--red)":"";
+  {/* real money only; the plan sits below it, labelled */
+   const inM=sum(mt,"in"),lf=inM-spentMonth,pI=+planFor(y,m).income||0;
+   $("r-mon").textContent=MONF[m]+" "+be(y);
+   setNum("r-in",inM,fmt);setNum("r-out",spentMonth,fmt);setNum("r-left",lf,fmt);$("r-left").style.color=lf<0?"var(--red)":"";
+   const parts=[];
+   if(B>0){const bl=B-spentMonth;parts.push("แผน: งบใช้จ่าย <b>"+fmt(B)+"</b> · "+(bl>=0?"ใช้ได้อีก <b>"+fmt(bl)+"</b>":'<b style="color:var(--red)">เกินงบ '+fmt(-bl)+"</b>"));
+     const end=inM-B;if(bl>0)parts.push("ถ้าใช้ไม่เกินงบ สิ้นเดือนเหลือ ≈ <b"+(end<0?' style="color:var(--red)"':"")+">"+fmt(end)+"</b>")}
+   if(pI>0&&Math.abs(pI-inM)>=1)parts.push("รายรับตามแผน "+fmt(pI)+(pI>inM?" · ยังไม่ได้บันทึกรับ "+fmt(pI-inM):" · รับจริงมากกว่าแผน "+fmt(inM-pI)));
+   $("r-plan").innerHTML=parts.join("<br>")||"ตั้งงบในแท็บแผน เพื่อดูว่าสิ้นเดือนจะเหลือเท่าไร"}
   const per={};for(const t of mt)if(t.type==="out")per[t.date]=(per[t.date]||0)+t.amount;
   /* the pace line: debts and recurring items count on the day they are due (or paid, if earlier); only the rest is spread over the month */
   const fp=planFor(y,m),fixDay={};
