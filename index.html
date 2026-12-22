@@ -241,6 +241,8 @@ nav.tabs .add svg{width:26px;height:26px;stroke:var(--on-acc);stroke-width:2.6}
 .hs::-webkit-scrollbar{display:none}.hs>*{flex:none}
 #sh-quick button{border:0;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);border-radius:18px;min-height:38px;padding:0 14px;font-size:15px;font-weight:500;white-space:nowrap}
 #sh-quick button b{font-weight:700;margin-inline-start:4px}
+.rdone{color:var(--grn);font-size:14px;font-weight:600;white-space:nowrap}
+#rec-today li{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 16px 8px 0}#rec-today li+li{border-top:1px solid var(--sep)}#rec-today .mid{flex:1;min-width:0}#rec-today .btn{flex:none;width:auto;white-space:nowrap;margin:0}#rec-today .t1{font-size:16px}#rec-today .t2{font-size:13px;color:var(--mut)}
 .qk{margin:12px 0 4px}.qk .qh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mut);margin:0 2px 6px}
 .qk .qc button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:58px;font-size:12px;color:var(--ink);padding:2px 0}
 .qk .qc .ico{width:44px;height:44px;border-radius:13px;font-size:18px}
@@ -306,6 +308,10 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <h2 id="day-title">รายการวันนี้</h2>
     <ul class="tx" id="day-list"></ul>
 
+    <div id="rec-wrap" hidden>
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline">รายการประจำเดือนนี้<small class="note" id="rec-left" style="font-weight:400"></small></h2>
+      <ul class="tx" id="rec-today"></ul>
+    </div>
     <div id="debt-wrap" hidden>
       <h2>หนี้เดือนนี้</h2>
       <div class="card"><div class="rows" id="debt"></div></div>
@@ -374,7 +380,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <p class="sub" id="p-budsum"></p>
     <p class="sub">ว่างทั้งหมด = ใช้ “รายรับ − เงินออม” เป็นงบ</p>
     <div class="pm-base nodirty">
-      <p class="sl" style="margin-top:24px">รายการประจำ (ลงให้อัตโนมัติทุกเดือน)</p>
+      <p class="sl" style="margin-top:24px">รายการประจำ (แตะ "ลง" ในหน้าวันนี้เมื่อจ่าย/ได้รับจริง)</p>
       <div class="form" id="rec-list"></div>
       <div class="card" style="margin-top:8px">
         <div class="seg" id="rec-type"><button data-t="out" class="on">รายจ่าย</button><button data-t="in">รายรับ</button></div>
@@ -749,7 +755,6 @@ function mergePlan(mine,theirs){
   m.months=m.months||{};for(const[k,v]of Object.entries(theirs.months||{}))if(!(k in m.months))m.months[k]=v;
   for(const L of["goals","recurring"]){const a=m[L]||[];for(const g of theirs[L]||[])if(!a.some(x=>x.id===g.id))a.push(g);if(a.length)m[L]=a}
   {const a=m.recSkip||[];for(const x of theirs.recSkip||[])if(!a.includes(x))a.push(x);if(a.length)m.recSkip=a.slice(-200)}
-  {const a=m.recOff||[];for(const x of theirs.recOff||[])if(!a.includes(x))a.push(x);if(a.length){m.recOff=a;m.recurring=(m.recurring||[]).filter(r=>!a.includes(r.id))}}   // a recurring item stopped anywhere stays stopped
   return m}
 async function putPlan(p){
   p._base=PLAN._ts||0;p._ts=Date.now();phAdd(PLAN);
@@ -973,7 +978,7 @@ const ro=(when,items)=>'<div class="when">'+esc(when)+'</div>'+items.map(([name,
 
 /* ---------- today view ---------- */
 function renderToday(){
-  try{drawQk()}catch(e){console.error(e)}
+  try{drawQk();drawRecToday()}catch(e){console.error(e)}
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),today=ymd(now),D=dim(y,m),dnum=now.getDate();
   const mt=inMonth(y,m);
   const spentBefore=mt.filter(t=>t.type==="out"&&t.date<today).reduce((a,t)=>a+t.amount,0);
@@ -1308,7 +1313,7 @@ function go(v){
 document.querySelectorAll("nav.tabs button[data-v]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 
 /* ---------- sheet ---------- */
-let editId=null,shType="out",shCat="อาหาร";
+let editId=null,shType="out",shCat="อาหาร",SH_REC=null;
 function catsByTime(t){
   const h=new Date().getHours(),since=Date.now()-120*864e5,sc={};
   for(const x of TX.values()){if(x.type!==t||!x.ts||x.ts<since)continue;const d=Math.abs(new Date(x.ts).getHours()-h),dd=Math.min(d,24-d);if(dd<=2)sc[x.cat]=(sc[x.cat]||0)+(3-dd)}
@@ -1338,7 +1343,7 @@ function openSheet(id,date){
   $("sheet").classList.add("open");$("scrim").classList.add("open");
   snap();
 }
-function closeSheet(){$("sheet").classList.remove("open");$("scrim").classList.remove("open");editId=null;snap()}
+function closeSheet(){$("sheet").classList.remove("open");$("scrim").classList.remove("open");editId=null;SH_REC=null;snap()}
 /* one tap from "หนี้เดือนนี้": the entry sheet opens on that card/loan with what is left of this month's plan filled in */
 function payDebt(c,amt){openSheet(null,ymd(new Date()));setType("out");shCat=c;drawCats();setAmt(String(amt));snap();setTimeout(()=>{const b=document.querySelector("#sh-cats .on");if(b)b.scrollIntoView({inline:"center",block:"nearest"})},60)}
 $("debt").addEventListener("click",e=>{const b=e.target.closest("[data-pay]");if(b)payDebt(b.dataset.pay,+b.dataset.amt)});
@@ -1353,7 +1358,7 @@ function save(){
   const date=$("sh-date").value||ymd(new Date());
   const old=editId?TX.get(editId):null;
   const obj={type:shType,amount:Math.round(amt*100)/100,cat:shCat,date,note:$("sh-note").value.trim().slice(0,120),ts:old?.ts||Date.now()};
-  const id=editId||newId();
+  const id=editId||(SH_REC&&!TX.has(SH_REC)&&SH_REC.endsWith(date.slice(0,7).replace("-",""))?SH_REC:newId());
   let cele="";
   if(obj.type==="out"&&isDebt(obj.cat)){const [yy,mm]=date.split("-").map(Number),full=+planFor(yy,mm-1).due[obj.cat]||0;
     if(full>0){const before=inMonth(yy,mm-1).filter(t=>t.type==="out"&&t.cat===obj.cat&&t.id!==id).reduce((a,t)=>a+t.amount,0);
@@ -1605,24 +1610,24 @@ $("rec-add").addEventListener("click",()=>{
   toast("เพิ่มรายการประจำแล้ว");
 });
 $("rec-list").addEventListener("click",e=>{const b=e.target.closest("button[data-rrm]");if(!b)return;
-  const P=JSON.parse(JSON.stringify(PLAN));const old=P.recurring||[],rid=b.dataset.rrm;P.recurring=old.filter(r=>r.id!==rid);P.recOff=[...(P.recOff||[]).filter(x=>x!==rid),rid];
-  putPlan(P);drawRecForm();toast("ลบรายการประจำแล้ว (รายการที่ลงไปแล้วยังอยู่)",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q.recurring=old;Q.recOff=(Q.recOff||[]).filter(x=>x!==rid);putPlan(Q);drawRecForm()})});
-function runRecurring(){
-  if(recDone)return;recDone=true;
-  const now=new Date(),today=ymd(now),cur=mkey(now.getFullYear(),now.getMonth()),skip=PLAN.recSkip||[];let n=0;
-  for(const r of PLAN.recurring||[]){if((PLAN.recOff||[]).includes(r.id))continue;
-    let[y,m]=String(r.start||cur).split("-").map(Number);m--;
-    {const lim=new Date(now.getFullYear(),now.getMonth()-11,1);if(new Date(y,m,1)<lim){y=lim.getFullYear();m=lim.getMonth()}}
-    while(mkey(y,m)<=cur){
-      const date=y+"-"+pad(m+1)+"-"+pad(Math.min(r.day,dim(y,m))),id="r_"+r.id+"_"+y+pad(m+1);
-      // don't add it if the same amount was already entered by hand that month (any category)
-      const mine=date<=today&&!TX.has(id)&&!skip.includes(id)&&all().some(t=>!String(t.id).startsWith("r_")&&t.type===r.type&&+t.amount===+r.amount&&String(t.date).slice(0,7)===date.slice(0,7));
-      if(date<=today&&!TX.has(id)&&!skip.includes(id)&&!mine){putTx(id,{type:r.type,amount:r.amount,cat:r.cat,date,note:r.note||"",ts:Date.now()});n++}
-      m++;if(m>11){m=0;y++}
-    }
-  }
-  if(n)toast("ลงรายการประจำให้ "+n+" รายการ");
-}
+  const P=JSON.parse(JSON.stringify(PLAN));const old=P.recurring||[],rid=b.dataset.rrm;P.recurring=old.filter(r=>r.id!==rid);
+  putPlan(P);drawRecForm();toast("ลบรายการประจำแล้ว (รายการที่ลงไปแล้วยังอยู่)",()=>{const Q=JSON.parse(JSON.stringify(PLAN));Q.recurring=old;putPlan(Q);drawRecForm()})});
+/* recurring items are templates now: nothing is posted by itself. UP records each one from Today ("รายการประจำเดือนนี้"). */
+function runRecurring(){recDone=true;try{drawRecToday()}catch(e){}}
+const recId=(r,y,m)=>"r_"+r.id+"_"+y+pad(m+1);
+function recDoneIn(r,y,m){const ym=y+"-"+pad(m+1);
+  return TX.has(recId(r,y,m))||all().some(t=>!String(t.id).startsWith("r_")&&t.type===r.type&&+t.amount===+r.amount&&String(t.date).slice(0,7)===ym)}
+function drawRecToday(){const L=PLAN.recurring||[],w=$("rec-wrap");if(!w)return;w.hidden=!L.length;if(!L.length)return;
+  const d=new Date(),y=d.getFullYear(),m=d.getMonth();let left=0;
+  const rows=L.slice().sort((a,b)=>a.day-b.day).map(r=>{const done=recDoneIn(r,y,m);if(!done)left++;
+    return '<li><span class="ico" style="background:'+ccol(r.cat,r.type)+'">'+icon(r.cat)+'</span><div class="mid"><div class="t1">'+esc(r.note||r.cat)+'</div><div class="t2">'+(r.type==="in"?"รายรับ":"รายจ่าย")+' · วันที่ '+r.day+'</div></div>'+
+      (done?'<span class="rdone">✓ ลงแล้ว</span>':'<button class="btn pay" data-rec="'+esc(r.id)+'">ลง '+fmt(r.amount)+'</button>')+'</li>'}).join("");
+  $("rec-today").innerHTML=rows;$("rec-left").textContent=left?"ยังไม่ลง "+left+" รายการ":"ลงครบแล้ว"}
+
+function recordRec(id){const r=(PLAN.recurring||[]).find(x=>x.id===id);if(!r)return;const d=new Date(),y=d.getFullYear(),m=d.getMonth(),due=y+"-"+pad(m+1)+"-"+pad(Math.min(r.day,dim(y,m))),td=ymd(d);
+  openSheet(null,due<=td?due:td);setType(r.type);shCat=r.cat;drawCats();setAmt(String(r.amount));$("sh-note").value=r.note||"";SH_REC=recId(r,y,m);snap();
+  setTimeout(()=>{const o=document.querySelector("#sh-cats .on");if(o)o.scrollIntoView({inline:"center",block:"nearest"})},60)}
+$("rec-today").addEventListener("click",e=>{const b=e.target.closest("[data-rec]");if(b)recordRec(b.dataset.rec)});
 
 /* ---------- savings goals ---------- */
 function drawGoals(){
