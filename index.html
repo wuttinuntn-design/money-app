@@ -1082,7 +1082,7 @@ function renderDebt(y,m,mt){
   const rk=c=>{const u=DU[c];return !u?5e3:u.paid?1e4+u.diff:u.diff};
   const order=cs.slice().sort((a,b)=>rk(a)-rk(b));
   {const nx=order.find(c=>DU[c]&&!DU[c].paid);$("debt-next").innerHTML=nx?'ถัดไป <b style="color:'+dueCol(DU[nx])+'">'+esc(dname(nx))+' '+(DU[nx].diff<0?"เลยกำหนด":DU[nx].diff===0?"วันนี้":"อีก "+DU[nx].diff+" วัน")+'</b>':""}
-  if(CFG.compact){   // one line per debt; paid ones folded into one line; details stay in แผน
+  if(CFG.compact!==false){   // one line per debt; paid ones folded into one line; details stay in แผน
     const tg=c=>+P.budgets[c]||+P.due[c]||0,isPaid=c=>tg(c)>0&&(paid[c]||0)>=tg(c);
     const open=order.filter(c=>!isPaid(c)),done=order.filter(isPaid);
     const L=open.map(c=>{const u=DU[c],left=Math.round((tg(c)-(paid[c]||0))*100)/100;
@@ -1496,7 +1496,7 @@ $("y-copy").addEventListener("click",async()=>{
 /* settings */
 $("c-quick").checked=!!CFG.quick;
 $("c-quick").addEventListener("change",e=>{CFG.quick=e.target.checked;saveCfg()});
-$("c-compact").checked=!!CFG.compact;
+$("c-compact").checked=CFG.compact!==false;
 $("c-compact").addEventListener("change",e=>{CFG.compact=e.target.checked;saveCfg();try{renderAll()}catch(x){}});
 $("c-url").value=CFG.url||"";$("c-key").value=CFG.key||"";
 const linkBtn=()=>{$("c-link").hidden=!(sheetOn()&&!GAS)};linkBtn();
@@ -1640,7 +1640,7 @@ function recDoneIn(r,y,m){const ym=y+"-"+pad(m+1);
   return TX.has(recId(r,y,m))||all().some(t=>!String(t.id).startsWith("r_")&&t.type===r.type&&+t.amount===+r.amount&&String(t.date).slice(0,7)===ym)}
 function drawRecToday(){const L=PLAN.recurring||[],w=$("rec-wrap");if(!w)return;w.hidden=!L.length;if(!L.length)return;
   const d=new Date(),y=d.getFullYear(),m=d.getMonth();let left=0;
-  const rows=L.slice().sort((a,b)=>a.day-b.day).filter(r=>!(CFG.compact&&recDoneIn(r,y,m))).map(r=>{const done=recDoneIn(r,y,m);if(!done)left++;
+  const rows=L.slice().sort((a,b)=>a.day-b.day).filter(r=>!(CFG.compact!==false&&recDoneIn(r,y,m))).map(r=>{const done=recDoneIn(r,y,m);if(!done)left++;
     return '<li><span class="ico" style="background:'+ccol(r.cat,r.type)+'">'+icon(r.cat)+'</span><div class="mid"><div class="t1">'+esc(r.note||r.cat)+'</div><div class="t2">'+(r.type==="in"?"รายรับ":"รายจ่าย")+' · วันที่ '+r.day+'</div></div>'+
       (done?'<span class="rdone">✓ ลงแล้ว</span>':'<button class="btn pay" data-rec="'+esc(r.id)+'">ลง '+fmt(r.amount)+'</button>')+'</li>'}).join("");
   $("rec-today").innerHTML=rows||'<li><span class="rdone">✓ ลงครบแล้วเดือนนี้</span></li>';$("rec-left").textContent=left?"ยังไม่ลง "+left+" รายการ":"ลงครบแล้ว"}
