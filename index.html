@@ -313,7 +313,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <ul class="tx" id="rec-today"></ul>
     </div>
     <div id="debt-wrap" hidden>
-      <h2>หนี้เดือนนี้</h2>
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">หนี้เดือนนี้<small class="note" id="debt-next" style="font-weight:400;text-align:right"></small></h2>
       <div class="card"><div class="rows" id="debt"></div></div>
       <p class="sub">จ่ายแล้ว = รายการหมวดบัตร/สินเชื่อเดือนนี้</p>
     </div>
@@ -1055,31 +1055,40 @@ function renderToday(){
     return '<div class="row"><div class="top"><span><i class="sw" style="background:'+ccol(c)+'"></i>'+esc(c)+'</span><span'+(over||near?' style="color:'+col+';font-weight:600"':'')+'>'+fmt(s)+(b?" / "+fmt(b)+" · "+Math.round(pr)+"%":"")+'</span></div><div class="pbar"><b style="width:'+p+'%;background:'+col+'"></b></div>'+(over?'<div class="note" style="color:var(--red);margin-top:4px">เกินงบ '+fmt(s-b)+' บาท</div>':near?'<div class="note" style="color:var(--orange);margin-top:4px">ใกล้เกินงบ เหลือ '+fmt(b-s)+' บาท</div>':'')+'</div>';
   }).join(""):'<div class="note">ยังไม่มีรายจ่ายเดือนนี้</div>';
 }
+/* when is this debt due: days left (−1… = late) for this month, or next month once this month's plan is paid */
+function dueOf(c,y,m,pd){
+  const dd=+((PLAN.cardInfo||{})[c]||{}).dueDay;if(!dd)return null;
+  const P=planFor(y,m),tgt=+P.budgets[c]||+P.due[c]||0,now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const paid=tgt>0&&pd>=tgt;let d=new Date(y,m,Math.min(dd,dim(y,m)));
+  if(paid)d=new Date(y,m+1,Math.min(dd,dim(y,m+1)));
+  const diff=Math.round((d-t0)/864e5);return{d,diff,paid,left:Math.max(0,tgt-pd)}}
+const dueTxt=u=>u.paid?"งวดหน้า "+u.d.getDate()+" "+MON[u.d.getMonth()]:u.diff<0?"เลยกำหนด "+(-u.diff)+" วัน":u.diff===0?"ครบกำหนดวันนี้":"อีก "+u.diff+" วัน · "+u.d.getDate()+" "+MON[u.d.getMonth()];
+const dueCol=u=>u.paid?"var(--mut)":u.diff<0?"var(--red)":u.diff<=3?"var(--orange)":"var(--ink)";
 function renderDue(y,m,mt){
-  const P=planFor(y,m),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),out=[];
-  for(const c of cardsOf()){
-    const dd=+(PLAN.cardInfo?.[c]?.dueDay);if(!dd)continue;
-    let d=new Date(y,m,Math.min(dd,dim(y,m)));if(d<t0)d=new Date(y,m+1,Math.min(dd,dim(y,m+1)));
-    const diff=Math.round((d-t0)/864e5);if(diff>3)continue;
-    const paid=mt.filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0),full=+P.due[c]||0,left=full-paid;
-    if(full&&left<=0)continue;
-    out.push('<div>'+esc(dname(c))+' ครบกำหนดจ่าย <b>'+(diff===0?"วันนี้":"อีก "+diff+" วัน")+'</b> ('+d.getDate()+' '+MON[d.getMonth()]+')'+(full?' · ค้าง '+fmt(left)+' บาท':'')+'</div>');
-  }
-  $("due-alert").innerHTML=out.length?'<div class="alert">'+out.join("")+'</div>':"";
+  const out=[];
+  for(const c of cardsOf()){const pd=mt.filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0),u=dueOf(c,y,m,pd);
+    if(!u||u.paid||u.diff>3)continue;
+    out.push([u.diff,'<div>'+esc(dname(c))+' <b style="color:'+dueCol(u)+'">'+dueTxt(u)+'</b>'+(u.left?' · ต้องจ่าย '+fmt(u.left)+' บาท':'')+'</div>'])}
+  $("due-alert").innerHTML=out.length?'<div class="alert">'+out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join("")+'</div>':"";
 }
 function renderDebt(y,m,mt){
   const P=planFor(y,m),cs=cardsOf();
   $("debt-wrap").hidden=!cs.length;if(!cs.length)return;
   const paid={};for(const t of mt)if(t.type==="out"&&cs.includes(t.cat))paid[t.cat]=(paid[t.cat]||0)+t.amount;
   let tf=0,tp=0,ti=0;
-  const rows=cs.map(c=>{const full=+P.due[c]||0,plan=+P.budgets[c]||0,pd=paid[c]||0;tf+=full;tp+=pd;
+  const DU={};for(const c of cs)DU[c]=dueOf(c,y,m,paid[c]||0);
+  const rk=c=>{const u=DU[c];return !u?5e3:u.paid?1e4+u.diff:u.diff};
+  const order=cs.slice().sort((a,b)=>rk(a)-rk(b));
+  {const nx=order.find(c=>DU[c]&&!DU[c].paid);$("debt-next").innerHTML=nx?'ถัดไป <b style="color:'+dueCol(DU[nx])+'">'+esc(dname(nx))+' '+(DU[nx].diff<0?"เลยกำหนด":DU[nx].diff===0?"วันนี้":"อีก "+DU[nx].diff+" วัน")+'</b>':""}
+  const rows=order.map(c=>{const full=+P.due[c]||0,plan=+P.budgets[c]||0,pd=paid[c]||0;tf+=full;tp+=pd;const u=DU[c];
     const tgt=full||plan,pct=tgt?Math.min(100,pd/tgt*100):0,left=full-pd;
     const right=full?(left>0?"เหลือ "+fmt(left):"จ่ายครบแล้ว"):"";
     const bal=+((PLAN.cardInfo||{})[c]?.balance)||0,line=[full?(isLoan(c)?"ค่างวด ":"ยอดเต็ม ")+fmt(full):"",plan&&plan!==full?"แผนจ่าย "+fmt(plan):"","จ่ายแล้ว "+fmt(pd),isLoan(c)&&bal?"หนี้คงเหลือ "+fmt(bal):"",isLoan(c)&&endTxt(c)?"จบ "+endTxt(c):""].filter(Boolean).join(" · ");
     const owe=full?full-Math.max(plan,pd):0,it=estInt(owe,c);if(it>0)ti+=it;
-    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div>'+
+    return '<div class="row"><div class="top"><span style="display:flex;align-items:center;gap:8px"><span class="ico" style="width:24px;height:24px;border-radius:7px;font-size:11px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(dname(c))+'</span><span style="color:'+(full&&left<=0?"var(--grn)":"var(--ink)")+';font-weight:600">'+right+'</span></div><div class="pbar"><b style="width:'+pct+'%;background:'+(full&&left<=0?"var(--grn)":"var(--acc)")+'"></b>'+'</div><div class="note" style="margin-top:4px">'+(u?'<b style="color:'+dueCol(u)+'">'+dueTxt(u)+'</b> · ':'')+line+(full&&plan<full&&pd<full&&plan>pd?" · ถ้าจ่ายตามแผนจะค้างไปเดือนหน้า "+fmt(full-plan):"")+(it>0?'<br><span style="color:var(--red)">ดอกเบี้ยประมาณ '+fmt(it)+' บาท ('+rateOf(c)+'% ต่อปี)</span>':'')+'</div>'+
       (()=>{const due=Math.round(((plan||full)-pd)*100)/100;return due>0?'<button class="btn pay" type="button" data-pay="'+esc(c)+'" data-amt="'+due+'">บันทึกจ่าย '+fmt(due)+'</button>':''})()+'</div>'});
   if(ti>0)rows.push('<div class="note">ดอกเบี้ยเป็นค่าประมาณ ของจริงอาจสูงกว่า</div>');
+  {const miss=cs.filter(c=>!DU[c]);if(miss.length)rows.push('<div class="note">ยังไม่มีวันครบกำหนด: '+miss.map(c=>esc(dname(c))).join(", ")+' · ใส่ "ครบกำหนดวันที่" ในแท็บแผน แอปจะนับวันให้</div>')}
   if(cs.length>1&&tf)rows.push('<div class="row"><div class="top"><span><b>รวมทุกก้อน</b></span><span style="font-weight:600">เหลือ '+fmt(Math.max(0,tf-tp))+' จาก '+fmt(tf)+'</span></div>'+(ti>0?'<div class="note" style="color:var(--red)">ดอกเบี้ยรวมประมาณ '+fmt(ti)+' บาท/เดือน</div>':'')+'</div>');
   $("debt").innerHTML=rows.join("");
 }
