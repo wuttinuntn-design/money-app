@@ -434,6 +434,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <button class="btn" id="b-paste" style="margin-top:8px">นำเข้า</button>
     </details>
     <p class="sub" id="b-msg">การกู้คืนจะรวมกับข้อมูลที่มีอยู่ ไม่ลบของเดิม</p>
+    <div class="pwa-only">
+      <p class="sl" style="margin-top:28px">พื้นที่ในเบราว์เซอร์นี้</p>
+      <div class="card svl" id="st-list" style="padding:4px 16px"></div>
+      <p class="sub" id="st-msg">ทุกเว็บที่อยู่ใต้ wuttinuntn-design.github.io ใช้พื้นที่ 5 MB นี้ร่วมกัน</p>
+    </div>
   </section>
 
   <section class="view" id="v-year">
@@ -609,8 +614,16 @@ const loadQ=()=>MEMQ.slice();
 const saveQ=q=>{MEMQ=q.slice();try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){storeFull(e)}};
 let storeWarned=false;
 function storeFull(e){if(storeWarned)return;storeWarned=true;let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}}catch(_){}
-  const t="⚠️ พื้นที่เก็บข้อมูลของเบราว์เซอร์นี้เต็ม ("+Math.round(n/1024)+" KB) ข้อมูลจะยังส่งขึ้น Sheet ได้ แต่ปิดแล้วอาจหาย";
-  setTimeout(()=>{try{toast(t)}catch(_){}const m=document.getElementById("c-msg");if(m)m.textContent=t},0)}
+  const t="พื้นที่เบราว์เซอร์เต็ม แต่รายการยังส่งขึ้น Sheet ปกติ · ดูที่ ตั้งค่า > พื้นที่ในเบราว์เซอร์นี้";
+  setTimeout(()=>{let shown=false;try{shown=sessionStorage.getItem("upmoney.fullwarn")}catch(_){}if(!shown){try{toast(t)}catch(_){}try{sessionStorage.setItem("upmoney.fullwarn","1")}catch(_){}}
+    try{renderStore()}catch(_){}},0)}
+/* what is using this site's localStorage: the app's own keys and anything other pages under the same github.io name left there */
+function renderStore(){const el=document.getElementById("st-list");if(!el)return;const L=[];let tot=0;
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),n=(k.length+(localStorage.getItem(k)||"").length)*2;tot+=n;L.push([k,n])}}catch(_){}
+  L.sort((a,b)=>b[1]-a[1]);const kb=n=>(n/1024).toFixed(n<10240?1:0)+" KB";
+  el.innerHTML='<div><span>ใช้ไปทั้งหมด</span><b>'+kb(tot)+'</b><span>จาก ~5,120 KB</span></div>'+L.slice(0,8).map(([k,n])=>'<div><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(k)+'</span><b>'+kb(n)+'</b><span>'+(k.startsWith("upmoney.")?"แอปนี้":"เว็บอื่น")+'</span></div>').join("")+
+    (L.some(([k])=>k===PHKEY)?'<div><span>ล้างประวัติแผนในเครื่อง (ใน Sheet ยังอยู่)</span><button class="btn" id="st-ph" type="button">ล้าง</button></div>':"");
+  const b=document.getElementById("st-ph");if(b)b.onclick=()=>{try{localStorage.removeItem(PHKEY)}catch(_){}renderStore()}}
 const GAS=!ART&&!!(window.google&&google.script&&google.script.run);   // served by the user's own Apps Script: no link or key needed
 const sheetOn=()=>!ART&&(GAS||!!(CFG.url&&CFG.key));
 if(GAS)document.body.classList.add("gas");
@@ -1205,7 +1218,7 @@ function go(v){
   view=v;$("ttl").textContent=TITLES[v];
   document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   document.querySelectorAll("nav.tabs button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(v==="plan"&&!planDirty)fillPlan();if(v==="plan")drawPh();
+  if(v==="plan"&&!planDirty)fillPlan();if(v==="plan")drawPh();if(v==="plan")try{renderStore()}catch(e){}
   ANIM0=true;renderAll();ANIM0=false;scrollTo(0,0);checkBadges(false);
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(e){}
 }
