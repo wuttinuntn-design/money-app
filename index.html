@@ -241,6 +241,11 @@ nav.tabs .add svg{width:26px;height:26px;stroke:var(--on-acc);stroke-width:2.6}
 .hs::-webkit-scrollbar{display:none}.hs>*{flex:none}
 #sh-quick button{border:0;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);border-radius:18px;min-height:38px;padding:0 14px;font-size:15px;font-weight:500;white-space:nowrap}
 #sh-quick button b{font-weight:700;margin-inline-start:4px}
+.qk{margin:12px 0 4px}.qk .qh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mut);margin:0 2px 6px}
+.qk .qc button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:58px;font-size:12px;color:var(--ink);padding:2px 0}
+.qk .qc .ico{width:44px;height:44px;border-radius:13px;font-size:18px}
+.qk .qa{margin-top:8px}.qk .qa button{border:0;background:var(--card);color:var(--ink);border-radius:18px;min-height:38px;padding:0 14px;font-size:15px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.qk .qa button b{font-weight:700;margin-inline-start:4px;color:var(--red)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .pad button{border:0;background:var(--card);border-radius:12px;min-height:52px;font-size:24px;font-weight:500;box-shadow:0 1px 0 rgba(0,0,0,.08)}
 .pad button:active{background:var(--fill)}
@@ -281,6 +286,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
         <div class="big num" id="h-big">฿0</div>
         <div class="note" id="h-note"></div>
       </div>
+    </div>
+    <div class="qk" id="qk">
+      <div class="qh"><b>จดด่วน</b><span id="qk-hint">แตะหมวด แล้วใส่ตัวเลข</span></div>
+      <div class="hs qc" id="qk-cats"></div>
+      <div class="hs qa" id="qk-amts" aria-label="ยอดที่ใช้บ่อย แตะเพื่อบันทึกทันที"></div>
     </div>
     <div class="real">
       <div class="rh"><b>เงินจริงเดือนนี้</b><span id="r-mon"></span></div>
@@ -738,6 +748,7 @@ function mergePlan(mine,theirs){
   for(const k of["budgets","due","rates","cardInfo"]){const o=m[k]=m[k]||{};for(const[x,v]of Object.entries(theirs[k]||{}))if(!(x in o))o[x]=v}
   m.months=m.months||{};for(const[k,v]of Object.entries(theirs.months||{}))if(!(k in m.months))m.months[k]=v;
   for(const L of["goals","recurring"]){const a=m[L]||[];for(const g of theirs[L]||[])if(!a.some(x=>x.id===g.id))a.push(g);if(a.length)m[L]=a}
+  {const a=m.recSkip||[];for(const x of theirs.recSkip||[])if(!a.includes(x))a.push(x);if(a.length)m.recSkip=a.slice(-200)}
   return m}
 async function putPlan(p){
   p._base=PLAN._ts||0;p._ts=Date.now();phAdd(PLAN);
@@ -961,6 +972,7 @@ const ro=(when,items)=>'<div class="when">'+esc(when)+'</div>'+items.map(([name,
 
 /* ---------- today view ---------- */
 function renderToday(){
+  try{drawQk()}catch(e){console.error(e)}
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),today=ymd(now),D=dim(y,m),dnum=now.getDate();
   const mt=inMonth(y,m);
   const spentBefore=mt.filter(t=>t.type==="out"&&t.date<today).reduce((a,t)=>a+t.amount,0);
@@ -1333,7 +1345,7 @@ $("fab").addEventListener("click",()=>openSheet(null,view==="today"?selDay:null)
 $("scrim").addEventListener("click",closeSheet);
 $("sh-cancel").addEventListener("click",closeSheet);
 $("sh-type").addEventListener("click",e=>{const b=e.target.closest("button");if(b){setType(b.dataset.t);snap()}});
-$("sh-cats").addEventListener("click",e=>{const b=e.target.closest("button");if(b){shCat=b.dataset.c;drawCats();snap()}});
+$("sh-cats").addEventListener("click",e=>{const b=e.target.closest("button");if(b){shCat=b.dataset.c;drawCats();drawQuick();snap()}});
 function save(){
   const amt=parseFloat(AMT);
   if(!(amt>0)){toast("ใส่จำนวนเงินก่อน");return}
@@ -1373,12 +1385,31 @@ document.addEventListener("keydown",e=>{
 });
 /* frequent entries: one tap saves */
 let QUICK=[];
+/* often-used amounts: own entries only (not auto-posted ones), recent use counts more */
+function freqCombos(type,cat,lim){
+  const g={},now=Date.now();
+  for(const t of all()){if(t.type!==type||String(t.id).startsWith("r_")||(cat&&t.cat!==cat))continue;const k=t.cat+"|"+t.amount+"|"+(t.note||"");const x=g[k]||(g[k]={cat:t.cat,amount:t.amount,note:t.note||"",n:0,last:0});x.n++;x.last=Math.max(x.last,t.ts||0)}
+  return Object.values(g).map(x=>({...x,score:x.n+Math.max(0,30-(now-x.last)/864e5)/10})).sort((a,b)=>b.score-a.score).slice(0,lim)}
+let QK=[];
+function drawQk(){
+  const cats=catsByTime("out").filter(c=>!isDebt(c)).slice(0,6);
+  if(!cats.includes("หวย/สลาก")&&all().some(t=>t.cat==="หวย/สลาก"))cats.splice(5,1,"หวย/สลาก");
+  $("qk-cats").innerHTML=cats.map(c=>'<button type="button" data-qc="'+esc(c)+'"><span class="ico" style="background:'+ccol(c,"out")+'">'+icon(c)+'</span>'+esc(c.replace("/สลาก","").replace("/บิล",""))+'</button>').join("");
+  QK=freqCombos("out",null,12).filter(x=>!isDebt(x.cat)&&x.n>=2).slice(0,6);
+  $("qk-amts").innerHTML=QK.map((x,i)=>'<button type="button" data-qa="'+i+'">'+esc(x.note||x.cat)+'<b>'+fmt(x.amount)+'</b></button>').join("");
+  $("qk-amts").hidden=!QK.length;$("qk-hint").textContent=QK.length?"แตะยอด = บันทึกเลย":"แตะหมวด แล้วใส่ตัวเลข";
+}
+function quickSave(x,date){const id=newId();putTx(id,{type:x.type||"out",amount:x.amount,cat:x.cat,date:date||ymd(new Date()),note:x.note||"",ts:Date.now()});buzz();
+  toast("บันทึก "+(x.note||x.cat)+" "+fmt(x.amount)+" บาท",()=>delTx(id))}
+$("qk-cats").addEventListener("click",e=>{const b=e.target.closest("[data-qc]");if(!b)return;openSheet(null,ymd(new Date()));setType("out");shCat=b.dataset.qc;drawCats();drawQuick();snap();
+  setTimeout(()=>{const o=document.querySelector("#sh-cats .on");if(o)o.scrollIntoView({inline:"center",block:"nearest"})},60)});
+$("qk-amts").addEventListener("click",e=>{const b=e.target.closest("[data-qa]");if(!b)return;const x=QK[+b.dataset.qa];if(x)quickSave(x)});
 function drawQuick(){
   if(editId){$("sh-quick").innerHTML="";return}
   const g={};
-  for(const t of all()){if(t.type!==shType)continue;const k=t.cat+"|"+t.amount+"|"+(t.note||"");const x=g[k]||(g[k]={cat:t.cat,amount:t.amount,note:t.note||"",n:0,last:0});x.n++;x.last=Math.max(x.last,t.ts||0)}
+  for(const t of all()){if(t.type!==shType||String(t.id).startsWith("r_"))continue;const k=t.cat+"|"+t.amount+"|"+(t.note||"");const x=g[k]||(g[k]={cat:t.cat,amount:t.amount,note:t.note||"",n:0,last:0});x.n++;x.last=Math.max(x.last,t.ts||0)}
   const now=Date.now();
-  QUICK=Object.values(g).map(x=>({...x,score:x.n+Math.max(0,30-(now-x.last)/864e5)/10})).sort((a,b)=>b.score-a.score).slice(0,8);
+  QUICK=Object.values(g).map(x=>({...x,score:x.n+Math.max(0,30-(now-x.last)/864e5)/10+(x.cat===shCat?1000:0)})).sort((a,b)=>b.score-a.score).slice(0,8);
   $("sh-quick").innerHTML=QUICK.map((x,i)=>'<button type="button" data-q="'+i+'">'+esc(x.note||x.cat)+'<b>'+fmt(x.amount)+'</b></button>').join("");
 }
 $("sh-quick").addEventListener("click",e=>{
@@ -1583,7 +1614,9 @@ function runRecurring(){
     {const lim=new Date(now.getFullYear(),now.getMonth()-11,1);if(new Date(y,m,1)<lim){y=lim.getFullYear();m=lim.getMonth()}}
     while(mkey(y,m)<=cur){
       const date=y+"-"+pad(m+1)+"-"+pad(Math.min(r.day,dim(y,m))),id="r_"+r.id+"_"+y+pad(m+1);
-      if(date<=today&&!TX.has(id)&&!skip.includes(id)){putTx(id,{type:r.type,amount:r.amount,cat:r.cat,date,note:r.note||"",ts:Date.now()});n++}
+      // don't add it if the same amount was already entered by hand that month (any category)
+      const mine=date<=today&&!TX.has(id)&&!skip.includes(id)&&all().some(t=>!String(t.id).startsWith("r_")&&t.type===r.type&&+t.amount===+r.amount&&String(t.date).slice(0,7)===date.slice(0,7));
+      if(date<=today&&!TX.has(id)&&!skip.includes(id)&&!mine){putTx(id,{type:r.type,amount:r.amount,cat:r.cat,date,note:r.note||"",ts:Date.now()});n++}
       m++;if(m>11){m=0;y++}
     }
   }
