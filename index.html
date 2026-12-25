@@ -613,7 +613,7 @@ const dname=c=>String(c).slice(String(c).indexOf(" ")+1);
 /* loan contract end ("YYYY-MM"): installments left counted from this month, minus this month if already paid */
 const endLeft=(c,P)=>{const e=(((P||PLAN).cardInfo||{})[c]||{}).end;if(!e)return null;const [y,m]=e.split("-").map(Number),n=new Date();
   let k=(y*12+m-1)-(n.getFullYear()*12+n.getMonth())+1;const due=+(((P||PLAN).due||{})[c])||0;
-  if(due&&(()=>{const c=cycOf(n);return inMonth(c.y,c.m)})().filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0)>=due)k--;return Math.max(0,k)};
+  if(due&&(()=>{const cy=cycOf(n);return preStart(cy.y,cy.m)?[{type:"out",cat:c,amount:1e15}]:inMonth(cy.y,cy.m)})().filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0)>=due)k--;return Math.max(0,k)};
 const endTxt=c=>{const e=((PLAN.cardInfo||{})[c]||{}).end;if(!e)return"";const [y,m]=e.split("-").map(Number);return MON[m-1]+" "+be(y)};
 const debtsOf=P=>[...(P.cards||[]).map(cardCat),...(P.loans||[]).map(loanCat)];
 /* line icons (24px grid, white stroke) */
@@ -920,6 +920,8 @@ function cycOf(d){const cd=CD();let Y=d.getFullYear(),M=d.getMonth();if(d.getDat
 const cycKey=ds=>{const c=cycOf(parse(ds));return c.y+"-"+pad(c.m+1)};
 const cycRange=c=>CD()===1?"":c.st.getDate()+" "+MON[c.st.getMonth()]+" – "+c.en.getDate()+" "+MON[c.en.getMonth()];
 const cycName=(y,m)=>CD()===1?MONF[m]+" "+be(y):"รอบ "+MON[m]+" "+String(be(y)).slice(2)+" · "+cycRange(cycFor(y,m));
+/* the cycle the user was already in when they started from an opening balance: its debts were paid before the app knew */
+const preStart=(y,m)=>{const op=PLAN.opening;return!!(op&&op.date&&cycFor(y,m).from<op.date)};
 const inMonth=(y,m)=>{const c=cycFor(y,m);return all().filter(t=>t.date&&t.date>=c.from&&t.date<=c.to)};
 const sum=(arr,type)=>arr.reduce((a,t)=>a+(t.type===type?t.amount:0),0);
 /* the plan for one month = base plan, with that month's overrides on top */
@@ -1092,7 +1094,7 @@ function renderToday(){
 function dueOf(c,y,m,pd){
   const dd=+((PLAN.cardInfo||{})[c]||{}).dueDay;if(!dd)return null;
   const P=planFor(y,m),tgt=+P.budgets[c]||+P.due[c]||0,now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const paid=tgt>0&&pd>=tgt;
+  const paid=(tgt>0&&pd>=tgt)||preStart(y,m);
   const inCyc=(Y,M)=>{const c=cycFor(Y,M),cd=CD();let a=c.st.getFullYear(),b=c.st.getMonth();if(cd>1&&dd<cd){b++;if(b>11){b=0;a++}}return new Date(a,b,Math.min(dd,dim(a,b)))};
   let d=inCyc(y,m);if(paid){const nx=new Date(y,m+1,1);d=inCyc(nx.getFullYear(),nx.getMonth())}
   const diff=Math.round((d-t0)/864e5);return{d,diff,paid,left:Math.max(0,tgt-pd)}}
@@ -1115,7 +1117,7 @@ function renderDebt(y,m,mt){
   const order=cs.slice().sort((a,b)=>rk(a)-rk(b));
   {const nx=order.find(c=>DU[c]&&!DU[c].paid);$("debt-next").innerHTML=nx?'ถัดไป <b style="color:'+dueCol(DU[nx])+'">'+esc(dname(nx))+' '+(DU[nx].diff<0?"เลยกำหนด":DU[nx].diff===0?"วันนี้":"อีก "+DU[nx].diff+" วัน")+'</b>':""}
   if(CFG.compact!==false){   // one line per debt; paid ones folded into one line; details stay in แผน
-    const tg=c=>+P.budgets[c]||+P.due[c]||0,isPaid=c=>tg(c)>0&&(paid[c]||0)>=tg(c);
+    const tg=c=>+P.budgets[c]||+P.due[c]||0,isPaid=c=>preStart(y,m)||(tg(c)>0&&(paid[c]||0)>=tg(c));
     const open=order.filter(c=>!isPaid(c)),done=order.filter(isPaid);
     const L=open.map(c=>{const u=DU[c],left=Math.round((tg(c)-(paid[c]||0))*100)/100;
       return '<div class="drow"><span class="ico" style="background:'+ccol(c)+'">'+icon(c)+'</span><div class="mid"><div class="t1">'+esc(dname(c))+'</div><div class="t2" style="color:'+(u?dueCol(u):"var(--mut)")+'">'+(u?dueTxt(u):"ยังไม่ใส่วันครบกำหนด")+'</div></div>'+
@@ -1614,7 +1616,7 @@ function simulate(P,mode,budget,opt){
   if(opt&&opt.own){   // payments already recorded this month come off the saved balance (only those made after the balance was typed in, when we know that)
     const n=cycOf(new Date()),mt=inMonth(n.y,n.m);
     for(const x of cs){const at=+((P.cardInfo||{})[x.c]?.balAt)||0;x.now=mt.filter(t=>t.type==="out"&&t.cat===x.c&&(!at||(t.ts||0)>at)).reduce((a,t)=>a+t.amount,0);
-      x.paidMo=mt.filter(t=>t.type==="out"&&t.cat===x.c).reduce((a,t)=>a+t.amount,0);x.bal=Math.max(0,x.bal-x.now)}}
+      x.paidMo=preStart(n.y,n.m)?1e15:mt.filter(t=>t.type==="out"&&t.cat===x.c).reduce((a,t)=>a+t.amount,0);x.bal=Math.max(0,x.bal-x.now)}}
   for(const x of cs){const n=isLoan(x.c)?endLeft(x.c,P):null;if(!n)continue;          // contract end known: use the rate that makes it end on time
     if(!x.inst||x.inst*n<=x.bal){x.inst=Math.max(x.inst,x.bal/n);x.r=0;continue}
     let lo=0,hi=0.1;for(let k=0;k<60;k++){const r=(lo+hi)/2,pv=x.inst*(1-Math.pow(1+r,-n))/r;if(pv>x.bal)lo=r;else hi=r}x.r=(lo+hi)/2}
