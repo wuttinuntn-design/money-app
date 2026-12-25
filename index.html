@@ -82,6 +82,7 @@ h2{font-size:22px;letter-spacing:-.01em;margin:26px 4px 10px;font-weight:700}
 .ringcard .ring{width:160px;height:160px}.hero{grid-template-columns:minmax(0,1fr)}
 .real{margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .real .rh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 0;font-size:15px}.real .rh span{color:var(--mute);font-size:13px}
+.rbank{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:10px 14px 12px;border-top:1px solid var(--sep);font-size:15px}.rbank b{font-size:20px;margin-left:auto}.rbank small{flex-basis:100%;color:var(--mute);font-size:12px}
 .real .trio.flat{margin-top:0;background:none;border-radius:0}.real .trio b{font-size:22px}
 .rp{padding:10px 14px 12px;border-top:1px solid var(--sep);font-size:13px;color:var(--mute);line-height:1.5}.rp b{color:var(--ink);font-weight:600}
 .trio small{display:block;font-size:13px;color:var(--mute)}
@@ -296,13 +297,14 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <div class="hs qa" id="qk-amts" aria-label="ยอดที่ใช้บ่อย แตะเพื่อบันทึกทันที"></div>
     </div>
     <div class="real">
-      <div class="rh"><b>เงินจริงเดือนนี้</b><span id="r-mon"></span></div>
+      <div class="rh"><b id="r-ttl">เงินจริงเดือนนี้</b><span id="r-mon"></span></div>
       <div class="trio flat">
         <div><small>รับจริง</small><b class="num" id="r-in" style="color:var(--grn)">0</b></div>
         <div><small>จ่ายจริง</small><b class="num" id="r-out" style="color:var(--red)">0</b></div>
         <div><small>คงเหลือ</small><b class="num" id="r-left">0</b></div>
       </div>
       <div class="rp" id="r-plan"></div>
+      <div class="rbank" id="r-bank" hidden></div>
     </div>
 
 
@@ -343,6 +345,15 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
   </section>
 
   <section class="view" id="v-plan">
+    <p class="sl" style="margin-top:4px">รอบเงินเดือน</p>
+    <div class="form">
+      <div class="fr"><label for="cy-day">เริ่มรอบทุกวันที่</label><input type="number" inputmode="numeric" min="1" max="28" id="cy-day" placeholder="1" style="flex:0 1 5em"></div>
+      <div class="fr"><label for="cy-amt">เงินในบัญชีตั้งต้น</label><input type="number" inputmode="decimal" min="0" id="cy-amt" placeholder="ไม่บังคับ" style="flex:0 1 8em"></div>
+      <div class="fr"><label for="cy-save-amt">ในนั้นเป็นเงินออม</label><input type="number" inputmode="decimal" min="0" id="cy-save-amt" placeholder="0" style="flex:0 1 8em"></div>
+      <div class="fr"><label for="cy-date">ณ วันที่</label><input type="date" id="cy-date" style="flex:0 1 11em"></div>
+    </div>
+    <p class="sub" id="cy-note">1 = นับตามเดือนปฏิทิน · เช่นใส่ 25 = รอบ 25 ธ.ค.–24 ม.ค. (ใช้แผนของ ม.ค.)</p>
+    <button class="btn pri" id="cy-save" style="width:100%;margin:6px 0 18px">บันทึกรอบ</button>
     <div class="seg" id="pm-seg"><button data-m="base" class="on">แผนหลัก (ทุกเดือน)</button><button data-m="month">แก้รายเดือน</button></div>
     <div class="ctrl" id="pm-nav" style="margin-top:10px" hidden>
       <button class="btn sq" id="pm-prev" aria-label="เดือนก่อน">‹</button>
@@ -602,7 +613,7 @@ const dname=c=>String(c).slice(String(c).indexOf(" ")+1);
 /* loan contract end ("YYYY-MM"): installments left counted from this month, minus this month if already paid */
 const endLeft=(c,P)=>{const e=(((P||PLAN).cardInfo||{})[c]||{}).end;if(!e)return null;const [y,m]=e.split("-").map(Number),n=new Date();
   let k=(y*12+m-1)-(n.getFullYear()*12+n.getMonth())+1;const due=+(((P||PLAN).due||{})[c])||0;
-  if(due&&inMonth(n.getFullYear(),n.getMonth()).filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0)>=due)k--;return Math.max(0,k)};
+  if(due&&(()=>{const c=cycOf(n);return inMonth(c.y,c.m)})().filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0)>=due)k--;return Math.max(0,k)};
 const endTxt=c=>{const e=((PLAN.cardInfo||{})[c]||{}).end;if(!e)return"";const [y,m]=e.split("-").map(Number);return MON[m-1]+" "+be(y)};
 const debtsOf=P=>[...(P.cards||[]).map(cardCat),...(P.loans||[]).map(loanCat)];
 /* line icons (24px grid, white stroke) */
@@ -688,9 +699,9 @@ function drawDebtDown(){const w=document.getElementById("dd-wrap");if(!w)return;
 /* spending per category, month by month (last 12 months): pick one category, or all to see the top ones each month */
 let cmCat=null;
 function drawCatMonths(){const sel=document.getElementById("cm-sel");if(!sel)return;
-  const now=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push([d.getFullYear(),d.getMonth()])}
+  const now=cycOf(new Date()),ms=[];for(let i=11;i>=0;i--){const d=new Date(now.y,now.m-i,1);ms.push([d.getFullYear(),d.getMonth()])}
   const from=ms[0][0]+"-"+pad(ms[0][1]+1),byCat={},byM={};
-  for(const t of all())if(t.type==="out"&&t.date&&t.date.slice(0,7)>=from){const k=t.date.slice(0,7);byCat[t.cat]=(byCat[t.cat]||0)+t.amount;(byM[k]=byM[k]||{})[t.cat]=(byM[k][t.cat]||0)+t.amount}
+  for(const t of all())if(t.type==="out"&&t.date&&cycKey(t.date)>=from){const k=cycKey(t.date);byCat[t.cat]=(byCat[t.cat]||0)+t.amount;(byM[k]=byM[k]||{})[t.cat]=(byM[k][t.cat]||0)+t.amount}
   const cats=[...new Set([...catsOf("out"),...Object.keys(byCat)])].sort((a,b)=>(byCat[b]||0)-(byCat[a]||0));
   if(cmCat&&!cats.includes(cmCat)&&cmCat!=="*")cmCat=null;if(!cmCat)cmCat="*";
   sel.innerHTML='<option value="*">ทุกหมวด</option>'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(isDebt(c)?(isLoan(c)?"สินเชื่อ ":"บัตร ")+dname(c):c)+(byCat[c]?" · "+fmt(byCat[c]):"")+'</option>').join("");sel.value=cmCat;
@@ -731,7 +742,7 @@ for(const[k,v]of Object.entries(local.tx))TX.set(k,v);
 if(local.plan)PLAN=Object.assign(PLAN,local.plan);
 
 let view="today",selDay=ymd(new Date()),lMonth=null,yYear=new Date().getFullYear(),lFilter="all";
-{const d=new Date();lMonth=[d.getFullYear(),d.getMonth()]}
+
 
 function setSync(cls,text){const s=$("sync");s.className=cls;s.querySelector("span").textContent=text}
 function banner(html){$("banner").innerHTML=html?'<div class="banner">'+html+'</div>':""}
@@ -900,7 +911,16 @@ function offline(){
 
 /* ---------- helpers on data ---------- */
 const all=()=>[...TX.entries()].map(([id,v])=>({id,...v}));
-const inMonth=(y,m)=>{const p=y+"-"+pad(m+1)+"-";return all().filter(t=>t.date&&t.date.startsWith(p))};
+/* pay cycle: PLAN.cycleDay (1 = calendar month). A cycle that starts on day ≥16 is named after the month it ends in
+   (25 ธ.ค.–24 ม.ค. = รอบ ม.ค.), so (y,m) still means "the month" everywhere and the plan for that month applies. */
+const CD=()=>Math.min(28,Math.max(1,Math.round(+PLAN.cycleDay||1)));
+function cycFor(y,m){const cd=CD(),st=new Date(y,m-(cd>15?1:0),cd),en=new Date(st.getFullYear(),st.getMonth()+1,cd-1),days=[];
+  for(const d=new Date(st);d<=en;d.setDate(d.getDate()+1))days.push(ymd(d));return{y,m,st,en,from:days[0],to:days[days.length-1],days,D:days.length}}
+function cycOf(d){const cd=CD();let Y=d.getFullYear(),M=d.getMonth();if(d.getDate()<cd)M--;M+=cd>15?1:0;const x=new Date(Y,M,1);return cycFor(x.getFullYear(),x.getMonth())}
+const cycKey=ds=>{const c=cycOf(parse(ds));return c.y+"-"+pad(c.m+1)};
+const cycRange=c=>CD()===1?"":c.st.getDate()+" "+MON[c.st.getMonth()]+" – "+c.en.getDate()+" "+MON[c.en.getMonth()];
+const cycName=(y,m)=>CD()===1?MONF[m]+" "+be(y):"รอบ "+MON[m]+" "+String(be(y)).slice(2)+" · "+cycRange(cycFor(y,m));
+const inMonth=(y,m)=>{const c=cycFor(y,m);return all().filter(t=>t.date&&t.date>=c.from&&t.date<=c.to)};
 const sum=(arr,type)=>arr.reduce((a,t)=>a+(t.type===type?t.amount:0),0);
 /* the plan for one month = base plan, with that month's overrides on top */
 const mkey=(y,m)=>y+"-"+pad(m+1);
@@ -986,13 +1006,16 @@ const ro=(when,items)=>'<div class="when">'+esc(when)+'</div>'+items.map(([name,
 /* ---------- today view ---------- */
 function renderToday(){
   try{drawQk();drawRecToday()}catch(e){console.error(e)}
-  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),today=ymd(now),D=dim(y,m),dnum=now.getDate();
+  const now=new Date(),today=ymd(now),CY=cycOf(now),y=CY.y,m=CY.m,D=CY.D,dnum=CY.days.indexOf(today)+1;
   const mt=inMonth(y,m);
   const spentBefore=mt.filter(t=>t.type==="out"&&t.date<today).reduce((a,t)=>a+t.amount,0);
   const spentToday=mt.filter(t=>t.type==="out"&&t.date===today).reduce((a,t)=>a+t.amount,0);
   const spentMonth=sum(mt,"out");
   const B=budgetTotal(y,m),daysLeft=D-dnum+1;
-  const allow=B>0?Math.max(0,(B-spentBefore)/daysLeft):0;
+  let allow=B>0?Math.max(0,(B-spentBefore)/daysLeft):0,byBank=false;
+  {const op=PLAN.opening;if(B>0&&op&&op.date&&op.date<=today&&op.amount!==""&&op.amount!=null){   // can't spend more than is in the account
+    const L=all().filter(t=>t.date>=op.date&&t.date<=today),bank=(+op.amount)-(+op.save||0)+sum(L,"in")-L.filter(t=>t.type==="out"&&t.date<today).reduce((a,t)=>a+t.amount,0),ab=Math.max(0,bank/daysLeft);
+    if(ab<allow){allow=ab;byBank=true}}}
   const left=allow-spentToday;
   const pS=+planFor(y,m).save||0,saved=sum(mt,"in")-spentMonth;
   const pct=B>0?(allow>0?spentToday/allow:(spentToday>0?1:0)):0,pm2=B>0?spentMonth/B:0,ps=pS>0?Math.max(0,saved)/pS:0;
@@ -1004,7 +1027,7 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?"เดือนนี้ใช้เกินงบแล้ว":left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = งบที่เหลือ ÷ '+daysLeft+' วันที่เหลือ'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+''+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
@@ -1012,37 +1035,40 @@ function renderToday(){
   }
   {/* real money only; the plan sits below it, labelled */
    const inM=sum(mt,"in"),lf=inM-spentMonth,pI=+planFor(y,m).income||0;
-   $("r-mon").textContent=MONF[m]+" "+be(y);
+   $("r-mon").textContent=CD()===1?MONF[m]+" "+be(y):cycRange(CY);$("r-ttl").textContent=CD()===1?"เงินจริงเดือนนี้":"เงินจริงรอบนี้";
+   {const op=PLAN.opening,el=$("r-bank");if(op&&op.date&&op.amount!=null&&op.amount!==""){const L=all().filter(t=>t.date>=op.date&&t.date<=today),now2=(+op.amount)+sum(L,"in")-sum(L,"out");
+     el.hidden=false;el.innerHTML='<span>เงินในบัญชีตอนนี้ ≈</span><b class="num"'+(now2<0?' style="color:var(--red)"':'')+'>'+fmt(now2)+'</b><small>'+(+op.save>0?'ในนั้นเป็นเงินออม '+fmt(+op.save)+' · ใช้ได้ ≈ '+fmt(now2-op.save)+'<br>':'')+'ตั้งต้น '+fmt(+op.amount)+' เมื่อ '+parse(op.date).getDate()+' '+MON[parse(op.date).getMonth()]+' + รับ − จ่ายที่บันทึกหลังจากนั้น</small>'}else el.hidden=true}
    setNum("r-in",inM,fmt);setNum("r-out",spentMonth,fmt);setNum("r-left",lf,fmt);$("r-left").style.color=lf<0?"var(--red)":"";
    const parts=[];
    if(B>0){const bl=B-spentMonth;parts.push("แผน: งบใช้จ่าย <b>"+fmt(B)+"</b> · "+(bl>=0?"ใช้ได้อีก <b>"+fmt(bl)+"</b>":'<b style="color:var(--red)">เกินงบ '+fmt(-bl)+"</b>"));
-     const end=inM-B;if(bl>0)parts.push("ถ้าใช้ไม่เกินงบ สิ้นเดือนเหลือ ≈ <b"+(end<0?' style="color:var(--red)"':"")+">"+fmt(end)+"</b>")}
+     const end=inM-B;if(bl>0)parts.push((CD()===1?"ถ้าใช้ไม่เกินงบ สิ้นเดือนเหลือ ≈ <b":"ถ้าใช้ไม่เกินงบ จบรอบเหลือ ≈ <b")+(end<0?' style="color:var(--red)"':"")+">"+fmt(end)+"</b>")}
    if(pI>0&&Math.abs(pI-inM)>=1)parts.push("รายรับตามแผน "+fmt(pI)+(pI>inM?" · ยังไม่ได้บันทึกรับ "+fmt(pI-inM):" · รับจริงมากกว่าแผน "+fmt(inM-pI)));
    $("r-plan").innerHTML=parts.join("<br>")||"ตั้งงบในแท็บแผน เพื่อดูว่าสิ้นเดือนจะเหลือเท่าไร"}
   const per={};for(const t of mt)if(t.type==="out")per[t.date]=(per[t.date]||0)+t.amount;
   /* the pace line: debts and recurring items count on the day they are due (or paid, if earlier); only the rest is spread over the month */
   const fp=planFor(y,m),fixDay={};
-  for(const c of debtsOf(PLAN))if(+fp.budgets[c]>0)fixDay[c]=Math.min(D,Math.max(1,+((PLAN.cardInfo||{})[c]||{}).dueDay||1));
-  for(const r of PLAN.recurring||[])if(r.type!=="in"&&+fp.budgets[r.cat]>0&&!(r.cat in fixDay))fixDay[r.cat]=Math.min(D,Math.max(1,+r.day||1));
+  const dayIdx=dd=>{const i=CY.days.findIndex(k=>+k.slice(8)===Math.min(+dd||1,28)||(+dd>28&&+k.slice(8)>=Math.min(+dd,dim(+k.slice(0,4),+k.slice(5,7)-1))));return i<0?1:i+1};
+  for(const c of debtsOf(PLAN))if(+fp.budgets[c]>0)fixDay[c]=dayIdx(((PLAN.cardInfo||{})[c]||{}).dueDay);
+  for(const r of PLAN.recurring||[])if(r.type!=="in"&&+fp.budgets[r.cat]>0&&!(r.cat in fixDay))fixDay[r.cat]=dayIdx(r.day);
   const fixB=Object.keys(fixDay).reduce((a,c)=>a+(+fp.budgets[c]||0),0),varB=Math.max(0,B-fixB);
   const fixPer={};for(const t of mt)if(t.type==="out"&&t.cat in fixDay)fixPer[t.date]=(fixPer[t.date]||0)+t.amount;
   const cum=[],pace=[];let acc=0,fAct=0,fPlan=0;
-  for(let d=1;d<=D;d++){const k=y+"-"+pad(m+1)+"-"+pad(d);acc+=per[k]||0;cum.push(d<=dnum?acc:null);
+  for(let d=1;d<=D;d++){const k=CY.days[d-1];acc+=per[k]||0;cum.push(d<=dnum?acc:null);
     if(d<=dnum)fAct+=fixPer[k]||0;for(const c in fixDay)if(fixDay[c]===d)fPlan+=+fp.budgets[c]||0;
     pace.push(B>0?Math.min(fixB,Math.max(fAct,fPlan))+varB*d/D:null)}
   const ser=[{name:"ใช้จริง",col:"var(--red)",vals:cum,area:true}];
   if(B>0)ser.unshift({name:"ตามแผน",col:"var(--ref)",vals:pace,dash:true});
-  chart("cum",{n:D,def:dnum-1,max:dnum-1,label:"ยอดใช้สะสมรายวันเดือนนี้",ticks:[0,Math.floor(D/2),D-1],xlab:i=>(i+1)+" "+MON[m],series:ser,
+  chart("cum",{n:D,def:dnum-1,max:dnum-1,label:"ยอดใช้สะสมรายวันเดือนนี้",ticks:[0,Math.floor(D/2),D-1],xlab:i=>{const k=parse(CY.days[i]);return k.getDate()+" "+MON[k.getMonth()]},series:ser,
     read:i=>{const it=[["ใช้สะสม","var(--red)",fmt(cum[i]??0)]];if(B>0){it.push(["ตามแผน","",fmt(pace[i]),1]);const df=pace[i]-(cum[i]??0);it.push([df>=0?"ต่ำกว่าแผน":"ใช้เร็วกว่าแผน",df>=0?"var(--grn)":"var(--red)",fmt(Math.abs(df))])}return ro("ถึงวันที่ "+(i+1)+" "+MONF[m],it)}});
-  $("cal-title").textContent=MONF[m]+" "+be(y);
+  $("cal-title").textContent=cycName(y,m);
   const daily=B>0?B/D:0;
   let h=["อา","จ","อ","พ","พฤ","ศ","ส"].map(x=>'<div class="h">'+x+'</div>').join("");
-  const first=new Date(y,m,1).getDay(),hmx=Math.max(1,...Object.values(per));
+  const first=CY.st.getDay(),hmx=Math.max(1,...Object.values(per));
   for(let i=0;i<first;i++)h+="<div></div>";
-  for(let d=1;d<=D;d++){
-    const k=y+"-"+pad(m+1)+"-"+pad(d),a=per[k]||0;
+  for(let j=1;j<=D;j++){
+    const k=CY.days[j-1],a=per[k]||0,d=+k.slice(8),mm=+k.slice(5,7)-1;
     const c=[k===today?"today":"",k>today?"fut":"",daily&&a>daily?"over":"",k===selDay?"sel":"",a>0?"heat":""].join(" ");
-    h+='<button class="'+c+'"'+(a>0?' style="--h:'+(Math.sqrt(a/hmx)).toFixed(2)+'"':'')+' data-d="'+k+'" aria-label="'+d+' '+MONF[m]+' ใช้ '+fmt(a)+' บาท"><span class="d">'+d+'</span><span class="a">'+(a?short(a):"")+'</span></button>';
+    h+='<button class="'+c+'"'+(a>0?' style="--h:'+(Math.sqrt(a/hmx)).toFixed(2)+'"':'')+' data-d="'+k+'" aria-label="'+d+' '+MONF[mm]+' ใช้ '+fmt(a)+' บาท"><span class="d">'+(d===1||j===1?d+" "+MON[mm]:d)+'</span><span class="a">'+(a?short(a):"")+'</span></button>';
   }
   $("cal").innerHTML=h;
   const dl=all().filter(t=>t.date===selDay).sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -1066,8 +1092,9 @@ function renderToday(){
 function dueOf(c,y,m,pd){
   const dd=+((PLAN.cardInfo||{})[c]||{}).dueDay;if(!dd)return null;
   const P=planFor(y,m),tgt=+P.budgets[c]||+P.due[c]||0,now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const paid=tgt>0&&pd>=tgt;let d=new Date(y,m,Math.min(dd,dim(y,m)));
-  if(paid)d=new Date(y,m+1,Math.min(dd,dim(y,m+1)));
+  const paid=tgt>0&&pd>=tgt;
+  const inCyc=(Y,M)=>{const c=cycFor(Y,M),cd=CD();let a=c.st.getFullYear(),b=c.st.getMonth();if(cd>1&&dd<cd){b++;if(b>11){b=0;a++}}return new Date(a,b,Math.min(dd,dim(a,b)))};
+  let d=inCyc(y,m);if(paid){const nx=new Date(y,m+1,1);d=inCyc(nx.getFullYear(),nx.getMonth())}
   const diff=Math.round((d-t0)/864e5);return{d,diff,paid,left:Math.max(0,tgt-pd)}}
 const dueTxt=u=>u.paid?"งวดหน้า "+u.d.getDate()+" "+MON[u.d.getMonth()]:u.diff<0?"เลยกำหนด "+(-u.diff)+" วัน":u.diff===0?"ครบกำหนดวันนี้":"อีก "+u.diff+" วัน · "+u.d.getDate()+" "+MON[u.d.getMonth()];
 const dueCol=u=>u.paid?"var(--mut)":u.diff<0?"var(--red)":u.diff<=3?"var(--orange)":"var(--ink)";
@@ -1114,18 +1141,19 @@ function txRow(t){
 
 /* ---------- list view ---------- */
 function renderList(){
-  const[y,m]=lMonth,D=dim(y,m);
-  $("l-mon").textContent=MONF[m]+" "+be(y);
+  if(!lMonth){const c=cycOf(new Date());lMonth=[c.y,c.m]}
+  const[y,m]=lMonth,LC=cycFor(y,m),D=LC.D;
+  $("l-mon").textContent=cycName(y,m);
   const mt=inMonth(y,m);
   const i=sum(mt,"in"),o=sum(mt,"out");
   $("l-in").textContent=fmt(i);$("l-out").textContent=fmt(o);
   $("l-net").textContent=fmt(i-o);$("l-net").style.color=i-o<0?"var(--red)":"";
-  const per=Array(D).fill(0);for(const t of mt)if(t.type==="out")per[+t.date.slice(8,10)-1]+=t.amount;
+  const per=Array(D).fill(0);for(const t of mt)if(t.type==="out")per[LC.days.indexOf(t.date)]+=t.amount;
   const B=budgetTotal(y,m),daily=B>0?B/D:null;
-  const now=new Date(),cur=now.getFullYear()===y&&now.getMonth()===m;
-  chart("dbar",{n:D,bars:true,def:null,label:"รายจ่ายรายวัน",refLine:daily,ticks:[0,Math.floor(D/2),D-1],xlab:k=>String(k+1),
+  const now=new Date(),cur=LC.days.includes(ymd(now)),dl2=k=>{const x=parse(LC.days[k]);return x.getDate()+" "+MON[x.getMonth()]};
+  chart("dbar",{n:D,bars:true,def:null,label:"รายจ่ายรายวัน",refLine:daily,ticks:[0,Math.floor(D/2),D-1],xlab:k=>CD()===1?String(k+1):dl2(k),
     series:[{name:"รายจ่าย",col:"var(--red)",vals:per}],barCol:k=>daily&&per[k]>daily?"var(--red)":"light-dark(#ff9f97,#a8322b)",
-    read:k=>k==null?ro("รายจ่ายรายวัน"+(daily?" · เส้นประ = งบต่อวัน "+fmt(daily):""),[["เฉลี่ย/วัน","var(--red)",fmt(o/(cur?now.getDate():D))]]):ro(String(k+1)+" "+MONF[m],[["รายจ่าย","var(--red)",fmt(per[k])]])});
+    read:k=>k==null?ro("รายจ่ายรายวัน"+(daily?" · เส้นประ = งบต่อวัน "+fmt(daily):""),[["เฉลี่ย/วัน","var(--red)",fmt(o/(cur?LC.days.indexOf(ymd(now))+1:D))]]):ro(dl2(k),[["รายจ่าย","var(--red)",fmt(per[k])]])});
   const q=$("l-q").value.trim().toLowerCase();
   let rows=mt.filter(t=>(lFilter==="all"||t.type===lFilter)&&(!q||(t.cat+" "+(t.note||"")).toLowerCase().includes(q)));
   rows.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0));
@@ -1141,7 +1169,7 @@ function renderList(){
 /* ---------- plan view ---------- */
 let planDirty=false;
 let pm=null;                      // null = base plan, else "YYYY-MM" being edited
-{const d=new Date();var pmY=d.getFullYear(),pmM=d.getMonth()}
+var pmY=new Date().getFullYear(),pmM=new Date().getMonth();
 function budRow(c,i,val,ph,card){
   return '<div class="fr"><label for="pb'+i+'" style="display:flex;align-items:center;gap:10px"><span class="ico" style="width:28px;height:28px;border-radius:7px;font-size:13px;background:'+ccol(c)+'">'+icon(c)+'</span>'+esc(card?dname(c):c)+'</label><input type="number" inputmode="decimal" min="0" id="pb'+i+'" data-c="'+esc(c)+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" class="'+(pm&&val!==""?"ovr":"")+'">'+(card&&!pm?'<button class="xbtn" type="button" data-rm="'+esc(dname(c))+'" aria-label="ลบ '+esc(c)+'">×</button>':'')+'</div>';
 }
@@ -1177,6 +1205,11 @@ function fillPlan(){
   $("p-bud").innerHTML=CATS.out.map(c=>budRow(c,i++,v(ob[c],bb[c]),ph(bb[c],"0"),false)).join("");
   planPreview();
 }
+function fillCycle(){$("cy-day").value=PLAN.cycleDay>1?PLAN.cycleDay:"";const op=PLAN.opening||{};$("cy-amt").value=op.amount??"";$("cy-save-amt").value=op.save||"";$("cy-date").value=op.date||"";
+  if(CD()>1){const c=cycOf(new Date());$("cy-note").textContent="รอบนี้: "+cycRange(c)+" (ใช้แผนของ "+MONF[c.m]+") · ใส่ 1 = กลับไปนับตามเดือนปฏิทิน"}}
+$("cy-save").addEventListener("click",()=>{const P=JSON.parse(JSON.stringify(PLAN)),d=Math.round(+$("cy-day").value||1);P.cycleDay=Math.min(28,Math.max(1,d));
+  const a=$("cy-amt").value.trim();if(a==="")delete P.opening;else P.opening={amount:Math.max(0,+a||0),save:Math.max(0,+$("cy-save-amt").value||0),date:$("cy-date").value||ymd(new Date())};
+  lMonth=null;putPlan(P);fillCycle();toast(P.cycleDay>1?"ตั้งรอบแล้ว: "+cycRange(cycOf(new Date())):"นับตามเดือนปฏิทิน")});
 function readPlan(){
   const P=JSON.parse(JSON.stringify(PLAN));P.months=P.months||{};P.budgets=P.budgets||{};
   const num=id=>{const x=$(id).value.trim();return x===""?null:Math.max(0,+x||0)};
@@ -1207,7 +1240,7 @@ function readPlan(){
 }
 function planPreview(){
   const P=readPlan(),save=PLAN;PLAN=P;
-  const y=pm?pmY:new Date().getFullYear(),m=pm?pmM:new Date().getMonth(),D=dim(y,m),p=pm?planFor(y,m):{income:+P.income||0,save:+P.save||0,budgets:P.budgets||{},due:P.due||{}};
+  const nc=cycOf(new Date()),y=pm?pmY:nc.y,m=pm?pmM:nc.m,D=cycFor(y,m).D,p=pm?planFor(y,m):{income:+P.income||0,save:+P.save||0,budgets:P.budgets||{},due:P.due||{}};
   const bs=Object.values(p.budgets).reduce((a,v)=>a+(+v||0),0),spend=totalOf(p);
   const g=yearGoal();PLAN=save;
   $("p-spend").textContent=fmt(spend);$("p-day").textContent=fmt(spend/D);
@@ -1307,8 +1340,8 @@ function renderYear(){
     read:k=>{const it=[["ออมสะสม","var(--grn)",fmt(cs[k]??0)]];if(g>0)it.push(["ตามเป้า","",fmt(gp[k]),1]);return ro("ถึงสิ้น"+MONF[k],it)}});
   drawCatMonths();drawDebtDown();
   {/* all-time savings, carried across years: each month = income − spending */
-   const byM={};for(const t of all())if(t.date){const k=t.date.slice(0,7);byM[k]=(byM[k]||0)+(t.type==="in"?t.amount:-t.amount)}
-   const ks=Object.keys(byM).sort(),cur=ymd(new Date()).slice(0,7);let run=0;const rows=ks.filter(k=>k<=cur).map(k=>(run+=byM[k],[k,byM[k],run]));
+   const byM={};for(const t of all())if(t.date){const k=cycKey(t.date);byM[k]=(byM[k]||0)+(t.type==="in"?t.amount:-t.amount)}
+   const ks=Object.keys(byM).sort(),cur=cycKey(ymd(new Date()));let run=0;const rows=ks.filter(k=>k<=cur).map(k=>(run+=byM[k],[k,byM[k],run]));
    setNum("sv-all",run,baht);$("sv-all").style.color=run<0?"var(--red)":"";
    const mn=k=>MONF[+k.slice(5)-1]+" "+be(+k.slice(0,4));
    $("sv-since").textContent=rows.length?"· ตั้งแต่ "+MON[+rows[0][0].slice(5)-1]+" "+be(+rows[0][0].slice(0,4)):"";
@@ -1330,7 +1363,7 @@ function go(v){
   view=v;$("ttl").textContent=TITLES[v];
   document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   document.querySelectorAll("nav.tabs button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(v==="plan"&&!planDirty)fillPlan();if(v==="plan")drawPh();if(v==="plan")try{renderStore()}catch(e){}
+  if(v==="plan"&&!planDirty)fillPlan();if(v==="plan")try{fillCycle()}catch(e){}if(v==="plan")drawPh();if(v==="plan")try{renderStore()}catch(e){}
   ANIM0=true;renderAll();ANIM0=false;scrollTo(0,0);checkBadges(false);
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(e){}
 }
@@ -1382,9 +1415,9 @@ function save(){
   const date=$("sh-date").value||ymd(new Date());
   const old=editId?TX.get(editId):null;
   const obj={type:shType,amount:Math.round(amt*100)/100,cat:shCat,date,note:$("sh-note").value.trim().slice(0,120),ts:old?.ts||Date.now()};
-  const id=editId||(SH_REC&&!TX.has(SH_REC)&&SH_REC.endsWith(date.slice(0,7).replace("-",""))?SH_REC:newId());
+  const id=editId||(SH_REC&&!TX.has(SH_REC)&&SH_REC.endsWith(cycKey(date).replace("-",""))?SH_REC:newId());
   let cele="";
-  if(obj.type==="out"&&isDebt(obj.cat)){const [yy,mm]=date.split("-").map(Number),full=+planFor(yy,mm-1).due[obj.cat]||0;
+  if(obj.type==="out"&&isDebt(obj.cat)){const cc=cycOf(parse(date)),yy=cc.y,mm=cc.m+1,full=+planFor(yy,mm-1).due[obj.cat]||0;
     if(full>0){const before=inMonth(yy,mm-1).filter(t=>t.type==="out"&&t.cat===obj.cat&&t.id!==id).reduce((a,t)=>a+t.amount,0);
       if(before<full&&before+obj.amount>=full)cele=" · จ่าย"+obj.cat+"ครบแล้ว"}}
   closeSheet();
@@ -1476,8 +1509,8 @@ document.addEventListener("click",e=>{
   const c=e.target.closest("#cal button[data-d]");if(c){selDay=c.dataset.d;go("today");setTimeout(()=>$("day-title").scrollIntoView({block:"start",behavior:"smooth"}),50)}
 });
 
-$("l-prev").addEventListener("click",()=>{let[y,m]=lMonth;m--;if(m<0){m=11;y--}lMonth=[y,m];renderList()});
-$("l-next").addEventListener("click",()=>{let[y,m]=lMonth;m++;if(m>11){m=0;y++}lMonth=[y,m];renderList()});
+$("l-prev").addEventListener("click",()=>{if(!lMonth)renderList();let[y,m]=lMonth;m--;if(m<0){m=11;y--}lMonth=[y,m];renderList()});
+$("l-next").addEventListener("click",()=>{if(!lMonth)renderList();let[y,m]=lMonth;m++;if(m>11){m=0;y++}lMonth=[y,m];renderList()});
 $("l-q").addEventListener("input",renderList);
 $("l-f").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lFilter=b.dataset.f;$("l-f").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderList()});
 
@@ -1579,7 +1612,7 @@ function simulate(P,mode,budget,opt){
   const rate=c=>{const r=(P.rates||{})[c];return(r==null||r===""?(isLoan(c)?0:16):+r)/100/12};
   const cs=debtsOf(P).map(c=>({c,bal:+((P.cardInfo||{})[c]?.balance)||0,r:rate(c),inst:isLoan(c)?(+(P.due||{})[c]||+(P.budgets||{})[c]||0):0})).filter(x=>x.bal>0);
   if(opt&&opt.own){   // payments already recorded this month come off the saved balance (only those made after the balance was typed in, when we know that)
-    const n=new Date(),mt=inMonth(n.getFullYear(),n.getMonth());
+    const n=cycOf(new Date()),mt=inMonth(n.y,n.m);
     for(const x of cs){const at=+((P.cardInfo||{})[x.c]?.balAt)||0;x.now=mt.filter(t=>t.type==="out"&&t.cat===x.c&&(!at||(t.ts||0)>at)).reduce((a,t)=>a+t.amount,0);
       x.paidMo=mt.filter(t=>t.type==="out"&&t.cat===x.c).reduce((a,t)=>a+t.amount,0);x.bal=Math.max(0,x.bal-x.now)}}
   for(const x of cs){const n=isLoan(x.c)?endLeft(x.c,P):null;if(!n)continue;          // contract end known: use the rate that makes it end on time
@@ -1649,16 +1682,16 @@ $("rec-list").addEventListener("click",e=>{const b=e.target.closest("button[data
 /* recurring items are templates now: nothing is posted by itself. UP records each one from Today ("รายการประจำเดือนนี้"). */
 function runRecurring(){recDone=true;try{drawRecToday()}catch(e){}}
 const recId=(r,y,m)=>"r_"+r.id+"_"+y+pad(m+1);
-function recDoneIn(r,y,m){const ym=y+"-"+pad(m+1);
-  return TX.has(recId(r,y,m))||all().some(t=>!String(t.id).startsWith("r_")&&t.type===r.type&&+t.amount===+r.amount&&String(t.date).slice(0,7)===ym)}
+function recDoneIn(r,y,m){
+  return TX.has(recId(r,y,m))||inMonth(y,m).some(t=>!String(t.id).startsWith("r_")&&t.type===r.type&&+t.amount===+r.amount)}
 function drawRecToday(){const L=PLAN.recurring||[],w=$("rec-wrap");if(!w)return;w.hidden=!L.length;if(!L.length)return;
-  const d=new Date(),y=d.getFullYear(),m=d.getMonth();let left=0;
-  const rows=L.slice().sort((a,b)=>a.day-b.day).filter(r=>!(CFG.compact!==false&&recDoneIn(r,y,m))).map(r=>{const done=recDoneIn(r,y,m);if(!done)left++;
+  const c=cycOf(new Date()),y=c.y,m=c.m;let left=0;
+  const rows=L.slice().sort((a,b)=>CD()>1?((a.day<CD()?a.day+31:a.day)-(b.day<CD()?b.day+31:b.day)):a.day-b.day).filter(r=>!(CFG.compact!==false&&recDoneIn(r,y,m))).map(r=>{const done=recDoneIn(r,y,m);if(!done)left++;
     return '<li><span class="ico" style="background:'+ccol(r.cat,r.type)+'">'+icon(r.cat)+'</span><div class="mid"><div class="t1">'+esc(r.note||r.cat)+'</div><div class="t2">'+(r.type==="in"?"รายรับ":"รายจ่าย")+' · วันที่ '+r.day+'</div></div>'+
       (done?'<span class="rdone">✓ ลงแล้ว</span>':'<button class="btn pay" data-rec="'+esc(r.id)+'">ลง '+fmt(r.amount)+'</button>')+'</li>'}).join("");
-  $("rec-today").innerHTML=rows||'<li><span class="rdone">✓ ลงครบแล้วเดือนนี้</span></li>';$("rec-left").textContent=left?"ยังไม่ลง "+left+" รายการ":"ลงครบแล้ว"}
+  $("rec-today").innerHTML=rows||'<li><span class="rdone">'+(CD()===1?"✓ ลงครบแล้วเดือนนี้":"✓ ลงครบแล้วรอบนี้")+'</span></li>';$("rec-left").textContent=left?"ยังไม่ลง "+left+" รายการ":"ลงครบแล้ว"}
 
-function recordRec(id){const r=(PLAN.recurring||[]).find(x=>x.id===id);if(!r)return;const d=new Date(),y=d.getFullYear(),m=d.getMonth(),due=y+"-"+pad(m+1)+"-"+pad(Math.min(r.day,dim(y,m))),td=ymd(d);
+function recordRec(id){const r=(PLAN.recurring||[]).find(x=>x.id===id);if(!r)return;const d=new Date(),c=cycOf(d),y=c.y,m=c.m,td=ymd(d),due=c.days.find(k=>+k.slice(8)===Math.min(r.day,dim(+k.slice(0,4),+k.slice(5,7)-1)))||td;
   openSheet(null,due<=td?due:td);setType(r.type);shCat=r.cat;drawCats();setAmt(String(r.amount));$("sh-note").value=r.note||"";SH_REC=recId(r,y,m);snap();
   setTimeout(()=>{const o=document.querySelector("#sh-cats .on");if(o)o.scrollIntoView({inline:"center",block:"nearest"})},60)}
 $("rec-today").addEventListener("click",e=>{const b=e.target.closest("[data-rec]");if(b)recordRec(b.dataset.rec)});
