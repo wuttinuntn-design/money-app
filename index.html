@@ -82,6 +82,7 @@ h2{font-size:22px;letter-spacing:-.01em;margin:26px 4px 10px;font-weight:700}
 .ringcard .ring{width:160px;height:160px}.hero{grid-template-columns:minmax(0,1fr)}
 .real{margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
 .real .rh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 0;font-size:15px}.real .rh span{color:var(--mute);font-size:13px}
+.hcyc{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:8px;padding:2px 8px;margin-bottom:6px}
 .rbank{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:10px 14px 12px;border-top:1px solid var(--sep);font-size:15px}.rbank b{font-size:20px;margin-left:auto}.rbank small{flex-basis:100%;color:var(--mute);font-size:12px}
 .real .trio.flat{margin-top:0;background:none;border-radius:0}.real .trio b{font-size:22px}
 .rp{padding:10px 14px 12px;border-top:1px solid var(--sep);font-size:13px;color:var(--mute);line-height:1.5}.rp b{color:var(--ink);font-weight:600}
@@ -286,6 +287,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     <div id="due-alert"></div>
     <div class="card hero">
       <div>
+        <div class="hcyc" id="h-cyc" hidden></div>
         <div class="lbl" id="h-lbl">วันนี้ใช้ได้อีก</div>
         <div class="big num" id="h-big">฿0</div>
         <div class="note" id="h-note"></div>
@@ -316,7 +318,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
       <ul class="tx" id="rec-today"></ul>
     </div>
     <div id="debt-wrap" hidden>
-      <h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">หนี้เดือนนี้<small class="note" id="debt-next" style="font-weight:400;text-align:right"></small></h2>
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span id="debt-ttl">หนี้เดือนนี้</span><small class="note" id="debt-next" style="font-weight:400;text-align:right"></small></h2>
       <div class="card"><div class="rows" id="debt"></div></div>
       <p class="sub">จ่ายแล้ว = รายการหมวดบัตร/สินเชื่อเดือนนี้</p>
     </div>
@@ -613,7 +615,8 @@ const dname=c=>String(c).slice(String(c).indexOf(" ")+1);
 /* loan contract end ("YYYY-MM"): installments left counted from this month, minus this month if already paid */
 const endLeft=(c,P)=>{const e=(((P||PLAN).cardInfo||{})[c]||{}).end;if(!e)return null;const [y,m]=e.split("-").map(Number),n=new Date();
   let k=(y*12+m-1)-(n.getFullYear()*12+n.getMonth())+1;const due=+(((P||PLAN).due||{})[c])||0;
-  if(due&&(()=>{const cy=cycOf(n);return preStart(cy.y,cy.m)?[{type:"out",cat:c,amount:1e15}]:inMonth(cy.y,cy.m)})().filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0)>=due)k--;return Math.max(0,k)};
+  const cy=cycOf(n);let pre=0;while(pre<24){const d=new Date(cy.y,cy.m+pre,1);if(!preStart(d.getFullYear(),d.getMonth()))break;pre++}   // cycles paid ahead
+  if(pre)k-=pre;else if(due&&inMonth(cy.y,cy.m).filter(t=>t.type==="out"&&t.cat===c).reduce((a,t)=>a+t.amount,0)>=due)k--;return Math.max(0,k)};
 const endTxt=c=>{const e=((PLAN.cardInfo||{})[c]||{}).end;if(!e)return"";const [y,m]=e.split("-").map(Number);return MON[m-1]+" "+be(y)};
 const debtsOf=P=>[...(P.cards||[]).map(cardCat),...(P.loans||[]).map(loanCat)];
 /* line icons (24px grid, white stroke) */
@@ -921,7 +924,7 @@ const cycKey=ds=>{const c=cycOf(parse(ds));return c.y+"-"+pad(c.m+1)};
 const cycRange=c=>CD()===1?"":c.st.getDate()+" "+MON[c.st.getMonth()]+" – "+c.en.getDate()+" "+MON[c.en.getMonth()];
 const cycName=(y,m)=>CD()===1?MONF[m]+" "+be(y):"รอบ "+MON[m]+" "+String(be(y)).slice(2)+" · "+cycRange(cycFor(y,m));
 /* the cycle the user was already in when they started from an opening balance: its debts were paid before the app knew */
-const preStart=(y,m)=>{const op=PLAN.opening;return!!(op&&op.date&&cycFor(y,m).from<op.date)};
+const preStart=(y,m)=>{const op=PLAN.opening;return!!(op&&((op.date&&cycFor(y,m).from<op.date)||(op.debtsPaid&&y+"-"+pad(m+1)<=op.debtsPaid)))};   // debtsPaid "YYYY-MM": paid ahead up to that cycle
 const inMonth=(y,m)=>{const c=cycFor(y,m);return all().filter(t=>t.date&&t.date>=c.from&&t.date<=c.to)};
 const sum=(arr,type)=>arr.reduce((a,t)=>a+(t.type===type?t.amount:0),0);
 /* the plan for one month = base plan, with that month's overrides on top */
@@ -1010,6 +1013,7 @@ function renderToday(){
   try{drawQk();drawRecToday()}catch(e){console.error(e)}
   const now=new Date(),today=ymd(now),CY=cycOf(now),y=CY.y,m=CY.m,D=CY.D,dnum=CY.days.indexOf(today)+1;
   const mt=inMonth(y,m);
+  {const h=$("h-cyc");h.hidden=CD()===1;if(CD()>1)h.textContent="รอบ "+MON[m]+" · "+cycRange(CY)+" · วันที่ "+dnum+"/"+D}
   const spentBefore=mt.filter(t=>t.type==="out"&&t.date<today).reduce((a,t)=>a+t.amount,0);
   const spentToday=mt.filter(t=>t.type==="out"&&t.date===today).reduce((a,t)=>a+t.amount,0);
   const spentMonth=sum(mt,"out");
@@ -1026,7 +1030,7 @@ function renderToday(){
   $("rings").setAttribute("aria-label","วันนี้ใช้ "+Math.round(pct*100)+"% ของงบวัน · เดือนนี้ใช้ "+Math.round(pm2*100)+"% ของงบ · ออมได้ "+Math.round(ps*100)+"% ของเป้า");
   if(B>0){
     const monthOver=B-spentBefore<=0;
-    $("h-lbl").textContent=monthOver?"เดือนนี้ใช้เกินงบแล้ว":left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
+    $("h-lbl").textContent=monthOver?(CD()===1?"เดือนนี้ใช้เกินงบแล้ว":"รอบนี้ใช้เกินงบแล้ว"):left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
     $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+''+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
@@ -1096,7 +1100,7 @@ function dueOf(c,y,m,pd){
   const P=planFor(y,m),tgt=+P.budgets[c]||+P.due[c]||0,now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const paid=(tgt>0&&pd>=tgt)||preStart(y,m);
   const inCyc=(Y,M)=>{const c=cycFor(Y,M),cd=CD();let a=c.st.getFullYear(),b=c.st.getMonth();if(cd>1&&dd<cd){b++;if(b>11){b=0;a++}}return new Date(a,b,Math.min(dd,dim(a,b)))};
-  let d=inCyc(y,m);if(paid){const nx=new Date(y,m+1,1);d=inCyc(nx.getFullYear(),nx.getMonth())}
+  let d=inCyc(y,m);if(paid){let nx=new Date(y,m+1,1),k=0;while(preStart(nx.getFullYear(),nx.getMonth())&&k++<24)nx=new Date(nx.getFullYear(),nx.getMonth()+1,1);d=inCyc(nx.getFullYear(),nx.getMonth())}
   const diff=Math.round((d-t0)/864e5);return{d,diff,paid,left:Math.max(0,tgt-pd)}}
 const dueTxt=u=>u.paid?"งวดหน้า "+u.d.getDate()+" "+MON[u.d.getMonth()]:u.diff<0?"เลยกำหนด "+(-u.diff)+" วัน":u.diff===0?"ครบกำหนดวันนี้":"อีก "+u.diff+" วัน · "+u.d.getDate()+" "+MON[u.d.getMonth()];
 const dueCol=u=>u.paid?"var(--mut)":u.diff<0?"var(--red)":u.diff<=3?"var(--orange)":"var(--ink)";
@@ -1112,6 +1116,7 @@ function renderDebt(y,m,mt){
   $("debt-wrap").hidden=!cs.length;if(!cs.length)return;
   const paid={};for(const t of mt)if(t.type==="out"&&cs.includes(t.cat))paid[t.cat]=(paid[t.cat]||0)+t.amount;
   let tf=0,tp=0,ti=0;
+  $("debt-ttl").textContent=CD()===1?"หนี้เดือนนี้":"หนี้รอบนี้";
   const DU={};for(const c of cs)DU[c]=dueOf(c,y,m,paid[c]||0);
   const rk=c=>{const u=DU[c];return !u?5e3:u.paid?1e4+u.diff:u.diff};
   const order=cs.slice().sort((a,b)=>rk(a)-rk(b));
@@ -1122,7 +1127,8 @@ function renderDebt(y,m,mt){
     const L=open.map(c=>{const u=DU[c],left=Math.round((tg(c)-(paid[c]||0))*100)/100;
       return '<div class="drow"><span class="ico" style="background:'+ccol(c)+'">'+icon(c)+'</span><div class="mid"><div class="t1">'+esc(dname(c))+'</div><div class="t2" style="color:'+(u?dueCol(u):"var(--mut)")+'">'+(u?dueTxt(u):"ยังไม่ใส่วันครบกำหนด")+'</div></div>'+
         (left>0?'<button class="btn pay" type="button" data-pay="'+esc(c)+'" data-amt="'+left+'">จ่าย '+fmt(left)+'</button>':'')+'</div>'});
-    if(done.length)L.push('<div class="drow done"><span class="rdone">✓ จ่ายครบแล้ว</span><div class="mid t2">'+done.map(c=>esc(dname(c))).join(", ")+'</div></div>');
+    if(done.length)L.push('<div class="drow done"><span class="rdone">✓ จ่ายแล้ว</span><div class="mid t2">'+done.map(c=>esc(dname(c))+(DU[c]?' <span style="white-space:nowrap">(งวดหน้า '+DU[c].d.getDate()+' '+MON[DU[c].d.getMonth()]+')</span>':'')).join(", ")+'</div></div>');
+    if(!open.length){const nx=done.filter(c=>DU[c]).sort((a,b)=>DU[a].d-DU[b].d)[0];$("debt-next").innerHTML=nx?'งวดถัดไป <b>'+DU[nx].d.getDate()+' '+MON[DU[nx].d.getMonth()]+'</b>':""}
     $("debt").innerHTML=L.join("");return}
   const rows=order.map(c=>{const full=+P.due[c]||0,plan=+P.budgets[c]||0,pd=paid[c]||0;tf+=full;tp+=pd;const u=DU[c];
     const tgt=full||plan,pct=tgt?Math.min(100,pd/tgt*100):0,left=full-pd;
@@ -1621,12 +1627,13 @@ function simulate(P,mode,budget,opt){
     if(!x.inst||x.inst*n<=x.bal){x.inst=Math.max(x.inst,x.bal/n);x.r=0;continue}
     let lo=0,hi=0.1;for(let k=0;k<60;k++){const r=(lo+hi)/2,pv=x.inst*(1-Math.pow(1+r,-n))/r;if(pv>x.bal)lo=r;else hi=r}x.r=(lo+hi)/2}
   if(!cs.length)return null;
+  const c0=cycOf(new Date()),preAt=k=>{const d=new Date(c0.y,c0.m+k-1,1);return preStart(d.getFullYear(),d.getMonth())};
   let mo=0,int=0;const done={},order=cs.map(x=>x.c),hist=[cs.map(x=>x.bal)];
   while(cs.some(x=>x.bal>0.5)&&mo<600){
     mo++;let left=budget;
-    for(const x of cs)if(x.bal>0.5&&!(opt&&opt.own&&mo===1&&x.paidMo>=(x.inst||+(P.budgets||{})[x.c]||Infinity))){const i=x.bal*x.r;x.bal+=i;int+=i}   // this month already paid: settled, no extra month of interest
+    for(const x of cs)if(x.bal>0.5&&!(opt&&opt.own&&(preAt(mo)||mo===1&&x.paidMo>=(x.inst||+(P.budgets||{})[x.c]||Infinity)))){const i=x.bal*x.r;x.bal+=i;int+=i}   // this month already paid: settled, no extra month of interest
     if(opt&&opt.own){   // each debt pays only its own instalment / planned payment: nothing extra, nothing rolled over
-      for(const x of cs)if(x.bal>0.5){let own=x.inst||+(P.budgets||{})[x.c]||Math.max(x.bal*0.08,300);if(mo===1)own=Math.max(0,own-x.paidMo);x.bal-=Math.min(x.bal,own)}
+      for(const x of cs)if(x.bal>0.5){let own=x.inst||+(P.budgets||{})[x.c]||Math.max(x.bal*0.08,300);if(preAt(mo))own=0;else if(mo===1)own=Math.max(0,own-x.paidMo);x.bal-=Math.min(x.bal,own)}
       for(const x of cs)if(x.bal<=0.5&&!done[x.c])done[x.c]=mo;
       hist.push(cs.map(x=>Math.max(0,x.bal>0.5?x.bal:0)));continue}
     const act=cs.filter(x=>x.bal>0.5),mins=act.map(x=>Math.min(x.bal,x.inst||Math.max(x.bal*0.08,300)));
