@@ -146,6 +146,8 @@ button:active .ico{transform:scale(.84) rotate(-6deg)}
 .btn.dan{color:var(--red)}
 .btn.sq{width:44px;padding:0;font-size:22px;border-radius:50%}
 .sv3 div{align-items:baseline}.sv3 small{display:block;font-size:12px;color:var(--mute);margin-top:2px}.sv3 b{font-size:16px}
+#h-note .hf{display:none}#h-note.show .hf{display:inline}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:60;border:0;border-radius:999px;padding:9px 16px;font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;background:var(--acc,#007aff);color:var(--on-acc,#fff);box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .svl{margin-top:8px}.svl div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:14px;border-top:1px solid var(--sep)}.svl span{color:var(--mute)}.svl b{font-variant-numeric:tabular-nums}.svl .neg{color:var(--red)}
 .alloc{margin-top:12px;background:var(--card);border-radius:16px;padding:14px 16px 6px}
 .abar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--fill);margin-bottom:8px}
@@ -291,7 +293,7 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
         <div class="hcyc" id="h-cyc" hidden></div>
         <div class="lbl" id="h-lbl">วันนี้ใช้ได้อีก</div>
         <div class="big num" id="h-big">฿0</div>
-        <div class="note" id="h-note"></div>
+        <div class="note" id="h-note" title="แตะเพื่อดูวิธีคิด"></div>
       </div>
     </div>
     <div class="qk" id="qk">
@@ -864,6 +866,11 @@ function appStart(){
   addEventListener("offline",()=>setSync("warn","ออฟไลน์"+(loadQ().length?" · รอส่ง "+loadQ().length:"")));
   try{navigator.storage?.persist?.()}catch(e){}
   if(!GAS&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+  if(!GAS){let lastChk=0;const chk=()=>{if(Date.now()-lastChk<60000||$("upd"))return;lastChk=Date.now();   // a newer release is live → offer a one-tap update
+    fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const v=(t.match(/VERSION="(v\d+)"/)||[])[1];if(!v||v===APPV)return;
+      const b=document.createElement("button");b.id="upd";b.className="upd";b.textContent="มีเวอร์ชันใหม่ แตะเพื่ออัปเดต";
+      b.onclick=async()=>{b.textContent="กำลังอัปเดต…";try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}flush?.();setTimeout(()=>location.reload(),600)};document.body.appendChild(b)}).catch(()=>{})};
+    setTimeout(chk,3000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
 }
 
 /* ---------- connect to db ---------- */
@@ -915,6 +922,7 @@ function offline(){
 }
 
 /* ---------- helpers on data ---------- */
+const APPV="v58";   // keep equal to VERSION in sw.js
 const XIN="โอนเข้าออม",XOUT="ถอนจากออม",isX=t=>t.cat===XIN||t.cat===XOUT;   // moves between the spending and savings accounts
 const allX=()=>[...TX.entries()].map(([id,v])=>({id,...v}));
 const all=()=>allX().filter(t=>!isX(t));   // every total ignores transfers
@@ -1046,7 +1054,7 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?(CD()===1?"เดือนนี้ใช้เกินงบแล้ว":"รอบนี้ใช้เกินงบแล้ว"):left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+(!monthOver&&tmr!=null?'<br><b class="tmr">ตั้งแต่พรุ่งนี้ใช้ได้วันละ '+baht(tmr)+'</b>'+(Math.round(tmr)===Math.round(allow)?"":' <span style="font-size:12px">('+(tmr<allow?"ลดลง ":"เพิ่มขึ้น ")+baht(Math.abs(allow-tmr))+')</span>'):"")+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+' · ไม่นับหนี้ แชร์ ครอบครัว บ้าน/บิล ประกัน'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+(!monthOver&&tmr!=null?'<br><b class="tmr">ตั้งแต่พรุ่งนี้ใช้ได้วันละ '+baht(tmr)+'</b>'+(Math.round(tmr)===Math.round(allow)?"":' <span style="font-size:12px">('+(tmr<allow?"ลดลง ":"เพิ่มขึ้น ")+baht(Math.abs(allow-tmr))+')</span>'):"")+'<span class="hf" style="font-size:12px"><br>งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+' · ไม่นับหนี้ แชร์ ครอบครัว บ้าน/บิล ประกัน'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
@@ -1060,9 +1068,9 @@ function renderToday(){
    setNum("r-in",inM,fmt);setNum("r-out",spentMonth,fmt);setNum("r-left",lf,fmt);$("r-left").style.color=lf<0?"var(--red)":"";
    const parts=[];
    if(B>0){const bl=B-spentMonth;parts.push("แผน: งบใช้จ่าย <b>"+fmt(B)+"</b> · "+(bl>=0?"ใช้ได้อีก <b>"+fmt(bl)+"</b>":'<b style="color:var(--red)">เกินงบ '+fmt(-bl)+"</b>"));
-     const end=inM-B;if(bl>0)parts.push((CD()===1?"ถ้าใช้ไม่เกินงบ สิ้นเดือนเหลือ ≈ <b":"ถ้าใช้ไม่เกินงบ จบรอบเหลือ ≈ <b")+(end<0?' style="color:var(--red)"':"")+">"+fmt(end)+"</b>")}
+}
    if(pI>0&&Math.abs(pI-inM)>=1)parts.push("รายรับตามแผน "+fmt(pI)+(pI>inM?" · ยังไม่ได้บันทึกรับ "+fmt(pI-inM):" · รับจริงมากกว่าแผน "+fmt(inM-pI)));
-   $("r-plan").innerHTML=parts.join("<br>")||"ตั้งงบในแท็บแผน เพื่อดูว่าสิ้นเดือนจะเหลือเท่าไร"}
+   $("r-plan").innerHTML=parts.join("<br>")||"ตั้งงบในแท็บแผน เพื่อดูว่าใช้ได้อีกเท่าไร"}
   const per={};for(const t of mt)if(t.type==="out")per[t.date]=(per[t.date]||0)+t.amount;
   /* the pace line: debts and recurring items count on the day they are due (or paid, if earlier); only the rest is spread over the month */
   const fp=planFor(y,m),fixDay={};
@@ -1487,15 +1495,17 @@ function freqCombos(type,cat,lim){
   return Object.values(g).map(x=>({...x,score:x.n+Math.max(0,30-(now-x.last)/864e5)/10})).sort((a,b)=>b.score-a.score).slice(0,lim)}
 let QK=[];
 function drawQk(){
-  const cats=catsByTime("out").filter(c=>!isDebt(c)).slice(0,6);
+  const cats=catsByTime("out").filter(c=>!isDebtish(c)&&c!==XIN).slice(0,6);   // monthly lump sums stay out
+  for(const c of ["เดินทาง","ช้อปปิ้ง"])if(!cats.includes(c))cats.splice(Math.min(cats.length,5),cats.length>=6?1:0,c);
   if(!cats.includes("หวย/สลาก")&&all().some(t=>t.cat==="หวย/สลาก"))cats.splice(5,1,"หวย/สลาก");
   $("qk-cats").innerHTML=cats.map(c=>'<button type="button" data-qc="'+esc(c)+'"><span class="ico" style="background:'+ccol(c,"out")+'">'+icon(c)+'</span>'+esc(c.replace("/สลาก","").replace("/บิล",""))+'</button>').join("");
-  QK=freqCombos("out",null,12).filter(x=>!isDebt(x.cat)&&x.n>=2).slice(0,6);
+  QK=freqCombos("out",null,12).filter(x=>!isDebtish(x.cat)&&x.cat!==XIN&&x.n>=2).slice(0,6);
   $("qk-amts").innerHTML=QK.map((x,i)=>'<button type="button" data-qa="'+i+'">'+esc(x.note||x.cat)+'<b>'+fmt(x.amount)+'</b></button>').join("");
   $("qk-amts").hidden=!QK.length;$("qk-hint").textContent=QK.length?"แตะยอด = บันทึกเลย":"แตะหมวด แล้วใส่ตัวเลข";
 }
 function quickSave(x,date){const id=newId();putTx(id,{type:x.type||"out",amount:x.amount,cat:x.cat,date:date||ymd(new Date()),note:x.note||"",ts:Date.now()});buzz();
   toast("บันทึก "+(x.note||x.cat)+" "+fmt(x.amount)+" บาท",()=>delTx(id))}
+$("h-note").addEventListener("click",()=>$("h-note").classList.toggle("show"));
 $("qk-cats").addEventListener("click",e=>{const b=e.target.closest("[data-qc]");if(!b)return;openSheet(null,ymd(new Date()));setType("out");shCat=b.dataset.qc;drawCats();drawQuick();snap();
   setTimeout(()=>{const o=document.querySelector("#sh-cats .on");if(o)o.scrollIntoView({inline:"center",block:"nearest"})},60)});
 $("qk-amts").addEventListener("click",e=>{const b=e.target.closest("[data-qa]");if(!b)return;const x=QK[+b.dataset.qa];if(x)quickSave(x)});
