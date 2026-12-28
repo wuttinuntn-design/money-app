@@ -301,10 +301,10 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
     </div>
     <div class="real">
       <div class="rh"><b id="r-ttl">เงินจริงเดือนนี้</b><span id="r-mon"></span></div>
-      <div class="trio flat">
+      <div class="trio flat" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         <div><small>รับจริง</small><b class="num" id="r-in" style="color:var(--grn)">0</b></div>
         <div><small>จ่ายจริง</small><b class="num" id="r-out" style="color:var(--red)">0</b></div>
-        <div><small>คงเหลือ</small><b class="num" id="r-left">0</b></div>
+        <div hidden><small>คงเหลือ</small><b class="num" id="r-left">0</b></div>
       </div>
       <div class="rp" id="r-plan"></div>
       <div class="rbank" id="r-bank" hidden></div>
