@@ -1022,13 +1022,14 @@ function renderToday(){
   const spentToday=mt.filter(t=>vOut(t)&&t.date===today).reduce((a,t)=>a+t.amount,0);
   const spentMonth=sum(mt,"out");
   const B=budgetTotal(y,m),daysLeft=D-dnum+1,fpB=planFor(y,m).budgets||{},debtB=[...debtsOf(PLAN),"ผ่อน/หนี้","แชร์"].reduce((a,c)=>a+(+fpB[c]||0),0),VB=Math.max(0,B-debtB);
-  let allow=VB>0?Math.max(0,(VB-spentBeforeV)/daysLeft):0,byBank=false;
+  let allow=VB>0?Math.max(0,(VB-spentBeforeV)/daysLeft):0,byBank=false,bankRem=null;
   {const op=PLAN.opening;if(B>0&&op&&op.date&&op.date<=today&&op.amount!==""&&op.amount!=null){   // can't spend more than is in the account
     const L=all().filter(t=>t.date>=op.date&&t.date<=today);
     const debtLeft=preStart(y,m)?0:debtsOf(PLAN).reduce((a,c)=>a+Math.max(0,(+fpB[c]||0)-mt.filter(t=>t.type==="out"&&t.cat===c).reduce((x,t)=>x+t.amount,0)),0);   // planned debt still to pay this cycle
-    const bank=(+op.amount)-(+op.save||0)+sum(L,"in")-L.filter(t=>t.type==="out"&&(t.date<today||isDebt(t.cat))).reduce((a,t)=>a+t.amount,0)-debtLeft,ab=Math.max(0,bank/daysLeft);
+    const bank=(+op.amount)-(+op.save||0)+sum(L,"in")-L.filter(t=>t.type==="out"&&(t.date<today||isDebt(t.cat))).reduce((a,t)=>a+t.amount,0)-debtLeft,ab=Math.max(0,bank/daysLeft);bankRem=bank;
     if(ab<allow){allow=ab;byBank=true}}}
   const left=allow-spentToday;
+  let tmr=null;if(VB>0&&daysLeft>1){tmr=Math.max(0,(VB-spentBeforeV-spentToday)/(daysLeft-1));if(bankRem!=null)tmr=Math.min(tmr,Math.max(0,(bankRem-spentToday)/(daysLeft-1)))}   // per day from tomorrow, if today goes over
   const pS=+planFor(y,m).save||0,saved=sum(mt,"in")-spentMonth;
   const pct=B>0?(allow>0?spentToday/allow:(spentToday>0?1:0)):0,pm2=B>0?spentMonth/B:0,ps=pS>0?Math.max(0,saved)/pS:0;
   setRing("ring",326.7,pct,B>0&&left<0);setRing("ring2",232.5,pm2,B>0&&spentMonth>B);setRing("ring3",138.2,ps,false);
@@ -1039,7 +1040,7 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?(CD()===1?"เดือนนี้ใช้เกินงบแล้ว":"รอบนี้ใช้เกินงบแล้ว"):left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+' · ไม่นับจ่ายหนี้'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+(left<0&&!monthOver&&tmr!=null?'<br><b class="tmr">ตั้งแต่พรุ่งนี้เหลือวันละ '+baht(tmr)+'</b> <span style="font-size:12px">(ลดลง '+baht(allow-tmr)+')</span>':"")+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+' · ไม่นับจ่ายหนี้'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
