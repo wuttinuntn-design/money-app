@@ -1041,7 +1041,7 @@ function renderToday(){
     $("h-lbl").textContent=monthOver?(CD()===1?"เดือนนี้ใช้เกินงบแล้ว":"รอบนี้ใช้เกินงบแล้ว"):left>=0?"วันนี้ใช้ได้อีก":"วันนี้ใช้เกินงบ";
     setNum("h-big",monthOver?spentMonth-B:Math.abs(left),baht);
     $("h-big").classList.toggle("neg",monthOver||left<0);
-    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+(left<0&&!monthOver&&tmr!=null?'<br><b class="tmr">ตั้งแต่พรุ่งนี้เหลือวันละ '+baht(tmr)+'</b> <span style="font-size:12px">(ลดลง '+baht(allow-tmr)+')</span>':"")+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+' · ไม่นับหนี้ แชร์ ครอบครัว บ้าน/บิล'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
+    $("h-note").innerHTML="ใช้ไป "+baht(spentToday)+" จากงบวันนี้ "+baht(allow)+(!monthOver&&tmr!=null?'<br><b class="tmr">ตั้งแต่พรุ่งนี้ใช้ได้วันละ '+baht(tmr)+'</b>'+(Math.round(tmr)===Math.round(allow)?"":' <span style="font-size:12px">('+(tmr<allow?"ลดลง ":"เพิ่มขึ้น ")+baht(Math.abs(allow-tmr))+')</span>'):"")+'<br><span style="font-size:12px">งบวันนี้ = '+(byBank?"เงินที่ใช้ได้ในบัญชี":"งบที่เหลือ")+' ÷ '+daysLeft+' วัน'+(CD()>1?"ที่เหลือในรอบ":"ที่เหลือ")+' · ไม่นับหนี้ แชร์ ครอบครัว บ้าน/บิล'+(()=>{const fp=planFor(y,m),un=(+fp.income||0)-pS-B;return fp.income>0&&un>0?" · เงินที่ยังไม่มีแผนใช้ "+baht(un):""})()+'</span>';
   }else{
     $("h-lbl").textContent="ใช้ไปวันนี้";
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
