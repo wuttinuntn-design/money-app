@@ -605,11 +605,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
 <script>
 {
 const CATS={
-  out:["อาหาร","เดินทาง","บ้าน/บิล","ค่ามือถือ","ช้อปปิ้ง","สุขภาพ","บันเทิง","ครอบครัว","การศึกษา","หวย/สลาก","แชร์","ประกันชีวิต","ผ่อน/หนี้","อื่นๆ"],
-  in:["เงินเดือน","งานเสริม","ขายของ","ดอกเบี้ย/ปันผล","ได้รับ","อื่นๆ"]
+  out:["อาหาร","เดินทาง","บ้าน/บิล","ค่ามือถือ","ช้อปปิ้ง","สุขภาพ","บันเทิง","ครอบครัว","การศึกษา","หวย/สลาก","แชร์","ประกันชีวิต","โอนเข้าออม","ผ่อน/หนี้","อื่นๆ"],
+  in:["เงินเดือน","งานเสริม","ขายของ","ดอกเบี้ย/ปันผล","ได้รับ","ถอนจากออม","อื่นๆ"]
 };
 /* each category keeps its own colour everywhere */
-const CCOL={"แชร์":"--c8","ประกันชีวิต":"--c6","อาหาร":"--c2","เดินทาง":"--c1","บ้าน/บิล":"--c3","ช้อปปิ้ง":"--c5","สุขภาพ":"--c6","บันเทิง":"--c7","ครอบครัว":"--c4","การศึกษา":"--c8","ค่ามือถือ":"--c9","หวย/สลาก":"--c10","ผ่อน/หนี้":"--c0","อื่นๆ":"--c0"};
+const CCOL={"โอนเข้าออม":"--c6","ถอนจากออม":"--c6","แชร์":"--c8","ประกันชีวิต":"--c6","อาหาร":"--c2","เดินทาง":"--c1","บ้าน/บิล":"--c3","ช้อปปิ้ง":"--c5","สุขภาพ":"--c6","บันเทิง":"--c7","ครอบครัว":"--c4","การศึกษา":"--c8","ค่ามือถือ":"--c9","หวย/สลาก":"--c10","ผ่อน/หนี้":"--c0","อื่นๆ":"--c0"};
 const ini=c=>{c=String(c||"?");if(c.startsWith("บัตร ")||c.startsWith("หนี้ "))c=c.slice(c.indexOf(" ")+1).toUpperCase();return c.replace(/^[เแโใไ]/,"").charAt(0)};
 const cardCat=n=>"บัตร "+n;
 const LOAN="สินเชื่อ ",loanCat=n=>LOAN+n,isLoan=c=>String(c).startsWith(LOAN),isDebt=c=>String(c).startsWith("บัตร ")||isLoan(c);
@@ -626,7 +626,7 @@ const IC={"อาหาร":"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.5 2-2.
 "บ้าน/บิล":"M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6","ช้อปปิ้ง":"M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2","สุขภาพ":"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10zM9.5 11h5M12 8.5v5",
 "บันเทิง":"M4 5h16v14H4zM10 9l5 3-5 3z","ครอบครัว":"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5.5a3 3 0 0 1 0 5.5M18 15c2 .6 3 2.2 3 5",
 "การศึกษา":"M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5","ค่ามือถือ":"M8 2.5h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.5h2",
-"ประกันชีวิต":"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 16s-3.5-2.2-3.5-4.6a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1C15.5 13.8 12 16 12 16z","แชร์":"M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c.6-.3 1.3-.5 2-.5 3 0 6 2 6 5","หวย/สลาก":"M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM9 6v12M13 10h4M13 14h3","ผ่อน/หนี้":"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+"ประกันชีวิต":"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 16s-3.5-2.2-3.5-4.6a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1C15.5 13.8 12 16 12 16z","โอนเข้าออม":"M12 3v12M7 10l5 5 5-5M4 19h16","ถอนจากออม":"M12 21V9M7 14l5-5 5 5M4 5h16","แชร์":"M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c.6-.3 1.3-.5 2-.5 3 0 6 2 6 5","หวย/สลาก":"M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM9 6v12M13 10h4M13 14h3","ผ่อน/หนี้":"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
 "เงินเดือน":"M4 8h16v11H4zM9 8V5h6v3M4 13h16","งานเสริม":"M5 6h14v9H5zM3 18h18","ขายของ":"M3 12V4h8l9 9-8 8zM7.5 7.5h.01",
 "ดอกเบี้ย/ปันผล":"M3 17l6-6 4 4 8-8M15 7h6v6","ได้รับ":"M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1-3-5-3-5 0M12 7c1-3 5-3 5 0"};
 const IC_CARD="M3 6h18v12H3zM3 10h18M7 15h3",IC_LOAN="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",IC_MORE="M6 12h.01M12 12h.01M18 12h.01";
@@ -915,7 +915,10 @@ function offline(){
 }
 
 /* ---------- helpers on data ---------- */
-const all=()=>[...TX.entries()].map(([id,v])=>({id,...v}));
+const XIN="โอนเข้าออม",XOUT="ถอนจากออม",isX=t=>t.cat===XIN||t.cat===XOUT;   // moves between the spending and savings accounts
+const allX=()=>[...TX.entries()].map(([id,v])=>({id,...v}));
+const all=()=>allX().filter(t=>!isX(t));   // every total ignores transfers
+const saveBal=()=>{const op=PLAN.opening;if(!op||!op.date)return 0;let v=+op.save||0;for(const t of allX())if(isX(t)&&t.date>=op.date)v+=t.cat===XIN?t.amount:-t.amount;return v};
 /* pay cycle: PLAN.cycleDay (1 = calendar month). A cycle that starts on day ≥16 is named after the month it ends in
    (25 ธ.ค.–24 ม.ค. = รอบ ม.ค.), so (y,m) still means "the month" everywhere and the plan for that month applies. */
 const CD=()=>Math.min(28,Math.max(1,Math.round(+PLAN.cycleDay||1)));
@@ -1029,7 +1032,7 @@ function renderToday(){
   {const op=PLAN.opening;if(B>0&&op&&op.date&&op.date<=today&&op.amount!==""&&op.amount!=null){   // can't spend more than is in the account
     const L=all().filter(t=>t.date>=op.date&&t.date<=today);
     const debtLeft=preStart(y,m)?0:[...debtsOf(PLAN),...FIXEDC].reduce((a,c)=>a+Math.max(0,(+fpB[c]||0)-mt.filter(t=>t.type==="out"&&t.cat===c).reduce((x,t)=>x+t.amount,0)),0);   // planned debt still to pay this cycle
-    const bank=(+op.amount)-(+op.save||0)+sum(L,"in")-L.filter(t=>t.type==="out"&&(t.date<today||isDebtish(t.cat))).reduce((a,t)=>a+t.amount,0)-debtLeft,ab=Math.max(0,bank/daysLeft);bankRem=bank;
+    const bank=(+op.amount)-saveBal()+sum(L,"in")-L.filter(t=>t.type==="out"&&(t.date<today||isDebtish(t.cat))).reduce((a,t)=>a+t.amount,0)-debtLeft,ab=Math.max(0,bank/daysLeft);bankRem=bank;
     if(ab<allow){allow=ab;byBank=true}}}
   const left=allow-spentToday;
   let tmr=null;if(VB>0&&daysLeft>1){tmr=Math.max(0,(VB-spentBeforeV-spentToday)/(daysLeft-1));if(bankRem!=null)tmr=Math.min(tmr,Math.max(0,(bankRem-spentToday)/(daysLeft-1)))}   // per day from tomorrow, if today goes over
@@ -1053,7 +1056,7 @@ function renderToday(){
    const inM=sum(mt,"in"),lf=inM-spentMonth,pI=+planFor(y,m).income||0;
    $("r-mon").textContent=CD()===1?MONF[m]+" "+be(y):cycRange(CY);$("r-ttl").textContent=CD()===1?"เงินจริงเดือนนี้":"เงินจริงรอบนี้";
    {const op=PLAN.opening,el=$("r-bank");if(op&&op.date&&op.amount!=null&&op.amount!==""){const L=all().filter(t=>t.date>=op.date&&t.date<=today),now2=(+op.amount)+sum(L,"in")-sum(L,"out");
-     el.hidden=false;el.innerHTML='<span>เงินในบัญชีตอนนี้ ≈</span><b class="num"'+(now2<0?' style="color:var(--red)"':'')+'>'+fmt(now2)+'</b><small>'+(+op.save>0?'ในนั้นเป็นเงินออม '+fmt(+op.save)+' · ใช้ได้ ≈ '+fmt(now2-op.save)+'<br>':'')+'ตั้งต้น '+fmt(+op.amount)+' เมื่อ '+parse(op.date).getDate()+' '+MON[parse(op.date).getMonth()]+' + รับ − จ่ายที่บันทึกหลังจากนั้น</small>'}else el.hidden=true}
+     el.hidden=false;const sv=saveBal(),sp=now2-sv;el.innerHTML='<span>บัญชีใช้ ≈</span><b class="num"'+(sp<0?' style="color:var(--red)"':'')+'>'+fmt(sp)+'</b><small>บัญชีออม '+fmt(sv)+' · รวม '+fmt(now2)+'</small>'}else el.hidden=true}
    setNum("r-in",inM,fmt);setNum("r-out",spentMonth,fmt);setNum("r-left",lf,fmt);$("r-left").style.color=lf<0?"var(--red)":"";
    const parts=[];
    if(B>0){const bl=B-spentMonth;parts.push("แผน: งบใช้จ่าย <b>"+fmt(B)+"</b> · "+(bl>=0?"ใช้ได้อีก <b>"+fmt(bl)+"</b>":'<b style="color:var(--red)">เกินงบ '+fmt(-bl)+"</b>"));
@@ -1087,7 +1090,7 @@ function renderToday(){
     h+='<button class="'+c+'"'+(a>0?' style="--h:'+(Math.sqrt(a/hmx)).toFixed(2)+'"':'')+' data-d="'+k+'" aria-label="'+d+' '+MONF[mm]+' ใช้ '+fmt(a)+' บาท"><span class="d">'+(d===1||j===1?d+" "+MON[mm]:d)+'</span><span class="a">'+(a?short(a):"")+'</span></button>';
   }
   $("cal").innerHTML=h;
-  const dl=all().filter(t=>t.date===selDay).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const dl=allX().filter(t=>t.date===selDay).sort((a,b)=>(b.ts||0)-(a.ts||0));
   const sd=parse(selDay);
   $("day-title").textContent=selDay===today?"รายการวันนี้":"วันที่ "+sd.getDate()+" "+MONF[sd.getMonth()];
   $("day-list").innerHTML=dl.length?dl.map(txRow).join(""):'<li class="empty">ยังไม่มีรายการ · แตะ + เพื่อเพิ่ม</li>';
@@ -1174,7 +1177,7 @@ function renderList(){
     series:[{name:"รายจ่าย",col:"var(--red)",vals:per}],barCol:k=>daily&&perV[k]>daily?"var(--red)":"light-dark(#ff9f97,#a8322b)",
     read:k=>k==null?ro("รายจ่ายรายวัน"+(daily?" · เส้นประ = งบต่อวัน "+fmt(daily):""),[["เฉลี่ย/วัน","var(--red)",fmt(o/(cur?LC.days.indexOf(ymd(now))+1:D))]]):ro(dl2(k),[["รายจ่าย","var(--red)",fmt(per[k])]])});
   const q=$("l-q").value.trim().toLowerCase();
-  let rows=mt.filter(t=>(lFilter==="all"||t.type===lFilter)&&(!q||(t.cat+" "+(t.note||"")).toLowerCase().includes(q)));
+  let rows=[...mt,...allX().filter(t=>isX(t)&&t.date>=LC.from&&t.date<=LC.to)].filter(t=>(lFilter==="all"||t.type===lFilter)&&(!q||(t.cat+" "+(t.note||"")).toLowerCase().includes(q)));
   rows.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0));
   if(!rows.length){$("l-list").innerHTML='<div class="empty" style="margin-top:12px">ไม่มีรายการในเดือนนี้</div>';return}
   let h="",curD=null,group=[];
@@ -1364,18 +1367,18 @@ function renderYear(){
    const cur=cycKey(ymd(new Date()));if(hasOp)byM[cur]=byM[cur]||0;
    const ks=Object.keys(byM).sort();let run=hasOp?+op.amount:0;const rows=ks.filter(k=>k<=cur).map(k=>(run+=byM[k],[k,byM[k],run]));
    setNum("sv-all",run,baht);$("sv-all").style.color=run<0?"var(--red)":"";
-   $("sv-ttl").textContent=hasOp?"รวมตอนนี้":"ออมสะสมทั้งหมด";{const el=$("sv-3");el.hidden=!hasOp;if(hasOp){
-     const s0=+op.save||0,past=(+op.amount)-s0+ks.filter(k=>k<cur).reduce((x,k)=>x+byM[k],0),now=byM[cur]||0;
-     const [cy,cm]=cur.split("-").map(Number),c=cycFor(cy,cm-1),fp=planFor(cy,cm-1),mt=inMonth(cy,cm-1);
-     const inC=Math.max(sum(mt,"in"),+fp.income||0),bud=fp.budgets||{},sp={};for(const t of mt)if(t.type==="out")sp[t.cat]=(sp[t.cat]||0)+t.amount;
-     const outC=[...new Set([...Object.keys(bud),...Object.keys(sp)])].reduce((x,k)=>x+Math.max(+bud[k]||0,sp[k]||0),0),exp=inC-outC;
-     const d=parse(op.date),ln=(t,v,sm)=>'<div><span>'+t+(sm?'<small>'+sm+'</small>':'')+'</span><b class="'+(v<0?"neg":"")+'">'+(v<0?"−":"")+fmt(Math.abs(v))+'</b></div>';
-     el.innerHTML=ln("ออมตั้งต้น",s0,"มีอยู่แล้ว ณ "+d.getDate()+" "+MON[d.getMonth()])+ln("เหลือจากรอบที่ผ่านมา",past,"รอบที่จบแล้ว")+ln("รอบนี้ ณ ตอนนี้",now,"ยังต้องใช้ถึง "+c.en.getDate()+" "+MON[c.en.getMonth()]+(fp.income>0?" · ถ้าใช้ตามแผน "+(exp>=0?"จะออมได้ ≈ "+fmt(exp):"จะขาด ≈ "+fmt(-exp)):""));
+   $("sv-ttl").textContent=hasOp?"เงินในบัญชีรวม":"ออมสะสมทั้งหมด";{const el=$("sv-3");el.hidden=!hasOp;if(hasOp){
+     const sv=saveBal(),tot=run,sp=tot-sv,[cy,cm]=cur.split("-").map(Number),c=cycFor(cy,cm-1),fp=planFor(cy,cm-1),mt=inMonth(cy,cm-1),bud=fp.budgets||{};
+     const spc={};for(const t of mt)if(t.type==="out")spc[t.cat]=(spc[t.cat]||0)+t.amount;
+     const fixedKeys=[...debtsOf(PLAN),...FIXEDC],VB=Math.max(0,totalOf(fp)-fixedKeys.reduce((x,k)=>x+(+bud[k]||0),0)),spV=mt.filter(t=>t.type==="out"&&!isDebtish(t.cat)).reduce((x,t)=>x+t.amount,0);
+     const need=Math.max(0,VB-spV)+fixedKeys.reduce((x,k)=>x+Math.max(0,(+bud[k]||0)-(spc[k]||0)),0),toCome=Math.max(0,(+fp.income||0)-sum(mt,"in")),exp=sp+toCome-need;
+     const ln=(t,v,sm)=>'<div><span>'+t+(sm?'<small>'+sm+'</small>':'')+'</span><b class="'+(v<0?"neg":"")+'">'+(v<0?"−":"")+fmt(Math.abs(v))+'</b></div>';
+     el.innerHTML=ln("บัญชีออม",sv,"โอนเข้า/ถอน: บันทึกหมวด โอนเข้าออม / ถอนจากออม")+ln("บัญชีใช้",sp,fp.income>0||VB>0?"จบรอบ "+c.en.getDate()+" "+MON[c.en.getMonth()]+" ถ้าใช้ตามแผน "+(exp>=0?"จะเหลือ ≈ "+fmt(exp):"จะขาด ≈ "+fmt(-exp)):"");
    }}
    const mn=k=>MONF[+k.slice(5)-1]+" "+be(+k.slice(0,4));
    $("sv-since").textContent=hasOp?"· ตั้งแต่ "+parse(op.date).getDate()+" "+MON[parse(op.date).getMonth()]+" "+be(parse(op.date).getFullYear()):rows.length?"· ตั้งแต่ "+MON[+rows[0][0].slice(5)-1]+" "+be(+rows[0][0].slice(0,4)):"";
    {const R=rows.slice(-24),L=R.length-1;if(R.length)chart("sva",{n:R.length,def:L,max:L,label:"เงินออมสะสมรายเดือน",ticks:R.length>4?[0,Math.floor(L/2),L]:R.map((_,i)=>i),xlab:i=>MON[+R[i][0].slice(5)-1],
-     series:[{name:"ออมสะสม",col:"var(--grn)",vals:R.map(r=>r[2]),area:true}],read:i=>ro("ถึงสิ้น"+mn(R[i][0]),[["ออมสะสม","var(--grn)",fmt(R[i][2])],["เดือนนั้น",R[i][1]>=0?"var(--grn)":"var(--red)",(R[i][1]>=0?"+":"−")+fmt(Math.abs(R[i][1]))]])})}
+     series:[{name:hasOp?"เงินรวม":"ออมสะสม",col:"var(--grn)",vals:R.map(r=>r[2]),area:true}],read:i=>ro("ถึงสิ้น"+mn(R[i][0]),[[hasOp?"เงินรวม":"ออมสะสม","var(--grn)",fmt(R[i][2])],["เดือนนั้น",R[i][1]>=0?"var(--grn)":"var(--red)",(R[i][1]>=0?"+":"−")+fmt(Math.abs(R[i][1]))]])})}
    $("sv-list").innerHTML=rows.slice(-12).reverse().map(([k,v,r])=>'<div><span>'+mn(k)+'</span><b class="'+(v<0?"neg":"")+'">'+(v>=0?"+":"−")+fmt(Math.abs(v))+'</b><span>รวม '+fmt(r)+'</span></div>').join("")||'<div><span>ยังไม่มีรายการ</span></div>'}
   const bc={};for(const t of yr)if(t.type==="out")bc[t.cat]=(bc[t.cat]||0)+t.amount;
   donut($("y-donut"),Object.entries(bc),"รายจ่ายรวม","ยังไม่มีรายจ่ายในปีนี้");
