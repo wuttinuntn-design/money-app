@@ -1,6 +1,6 @@
 // Offline cache for the app shell. Bump VERSION when files change.
-const VERSION="v59";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png?v=3", "icon-512.png?v=3", "apple-touch-icon.png?v=3"];
+const VERSION="v60";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png?v=4", "icon-512.png?v=4", "apple-touch-icon.png?v=4"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
