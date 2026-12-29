@@ -37,7 +37,8 @@
 :root[data-pal=aurora] body::before,:root[data-pal=ocean] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--grad)}
 :root[data-pal=aurora] :is(.card,.trio,.sum3,.form,ul.tx,.empty,.amtbox,.btn:not(.pri)),:root[data-pal=ocean] :is(.card,.trio,.sum3,.form,ul.tx,.empty,.amtbox,.btn:not(.pri)){-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 24px rgba(40,30,90,.08)}
 :root[data-pal=aurora] #sheet,:root[data-pal=ocean] #sheet{background:var(--grad)}
-:root[data-pal=midnight]{color-scheme:dark!important;--acc:#6c9dff;--bg:#0a0f1f;--card:#131a2e;--card2:#1b2440;--fill:#232d4c;--sep:#2b375a;--bar:rgba(10,15,31,.85);--mute:#9aa3bd}
+:root[data-pal=coral]{color-scheme:light!important;--acc:#ff4f40;--on-acc:#fff;--ink:#14233c;--bg:#f4f4f6;--card:#fff;--card2:#f4f4f6;--fill:#e9eaef;--sep:#e3e5ec;--bar:rgba(255,255,255,.9);--mute:#6b7488;--blue:#2f6bea;--pot:#14233c}
+:root[data-pal=midnight]{--hero:linear-gradient(150deg,#4f7dff,#7b5cff);--pot:#18213f;color-scheme:dark!important;--acc:#6c9dff;--bg:#0a0f1f;--card:#131a2e;--card2:#1b2440;--fill:#232d4c;--sep:#2b375a;--bar:rgba(10,15,31,.85);--mute:#9aa3bd}
 .themes{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px}
 .themes button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute);min-width:56px}
 .themes i{width:40px;height:40px;border-radius:50%;display:block;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
@@ -148,6 +149,17 @@ button:active .ico{transform:scale(.84) rotate(-6deg)}
 .sv3 div{align-items:baseline}.sv3 small{display:block;font-size:12px;color:var(--mute);margin-top:2px}.sv3 b{font-size:16px}
 #h-note .hf{display:none}#h-note.show .hf{display:inline}
 .upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:60;border:0;border-radius:999px;padding:9px 16px;font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;background:var(--acc,#007aff);color:var(--on-acc,#fff);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+
+/* solid hero + category tiles */
+.card.hero{background:var(--hero,var(--acc));color:var(--on-acc);border-radius:26px;padding:18px 18px 14px;box-shadow:0 12px 30px color-mix(in srgb,var(--acc) 30%,transparent)}
+.card.hero .lbl,.card.hero .note,.card.hero .note b{color:inherit}.card.hero .lbl{opacity:.92;font-weight:600}.card.hero .note{opacity:.9}.card.hero .big{font-size:clamp(46px,15vw,64px);font-weight:800}.card.hero .big.neg{color:inherit}
+.card.hero .hcyc{color:inherit;background:rgba(255,255,255,.2)}
+.hacts{display:flex;gap:6px;margin-top:12px;align-items:center;flex-wrap:nowrap}.hacts button,.hspend{border:0;font:inherit;font-size:13px;font-weight:600;color:inherit;background:rgba(255,255,255,.22);padding:7px 10px;border-radius:99px;white-space:nowrap}.hspend{margin-left:auto;font-size:12.5px}.hspend:empty{display:none}
+.poth{display:flex;justify-content:space-between;margin:18px 4px 10px;font-size:16px}.poth:has(+.pots:empty){display:none}
+.pots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pot{border:0;text-align:left;font:inherit;background:var(--pot,light-dark(#1c2238,#1c1c1e));color:#fff;border-radius:22px;padding:6px 14px 14px;overflow:hidden}
+.pot .ill{display:flex;justify-content:center;margin:2px -10px -2px;height:100px;align-items:center}.pot .ill svg{max-width:100%}.pot .pn{font-size:13px;font-weight:600;margin-top:2px;opacity:.9}.pot .pv{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.pot .ps{font-size:11.5px;color:#a7b0c8}.pot .pb{height:5px;border-radius:5px;background:rgba(255,255,255,.15);margin-top:7px;overflow:hidden}.pot .pb i{display:block;height:100%;background:#38d26a;border-radius:5px}.pot .pb i.low{background:#ff6b5e}
+.pot .gi{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 10px 20px rgba(0,0,0,.3)}.pot .gi{color:#fff}.pot .gi svg{width:44px;height:44px}
 .svl{margin-top:8px}.svl div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:14px;border-top:1px solid var(--sep)}.svl span{color:var(--mute)}.svl b{font-variant-numeric:tabular-nums}.svl .neg{color:var(--red)}
 .alloc{margin-top:12px;background:var(--card);border-radius:16px;padding:14px 16px 6px}
 .abar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--fill);margin-bottom:8px}
@@ -294,8 +306,11 @@ textarea#paste{width:100%;min-height:90px;border:0;border-radius:12px;background
         <div class="lbl" id="h-lbl">วันนี้ใช้ได้อีก</div>
         <div class="big num" id="h-big">฿0</div>
         <div class="note" id="h-note" title="แตะเพื่อดูวิธีคิด"></div>
+        <div class="hacts" id="h-acts"><button type="button" data-ha="out">＋ จ่าย</button><button type="button" data-ha="in">＋ รับ</button><button type="button" data-ha="x">⇄ ออม</button><span class="hspend" id="h-spend"></span></div>
       </div>
     </div>
+    <div class="poth" id="pot-h"><b>งบแต่ละหมวด</b></div>
+    <div class="pots" id="pots"></div>
     <div class="qk" id="qk">
       <div class="qh"><b>จดด่วน</b><span id="qk-hint">แตะหมวด แล้วใส่ตัวเลข</span></div>
       <div class="hs qc" id="qk-cats"></div>
@@ -922,7 +937,8 @@ function offline(){
 }
 
 /* ---------- helpers on data ---------- */
-const APPV="v58";   // keep equal to VERSION in sw.js
+const ILLUS={"อาหาร": "<svg viewBox=\"0 0 140 100\" width=\"140\" height=\"100\"><defs><linearGradient id=\"fa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff9a5c\"/><stop offset=\"1\" stop-color=\"#e8521f\"/></linearGradient><linearGradient id=\"fb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff3c4\"/><stop offset=\"1\" stop-color=\"#ffd166\"/></linearGradient><linearGradient id=\"fc\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe0d0\"/><stop offset=\"1\" stop-color=\"#ffb38a\"/></linearGradient></defs>\n<ellipse cx=\"70\" cy=\"92\" rx=\"50\" ry=\"6\" fill=\"#000\" opacity=\".3\"/>\n<path d=\"M14 50c0 26 25 40 56 40s56-14 56-40z\" fill=\"url(#fa)\"/><path d=\"M24 62c10 16 30 22 46 22\" stroke=\"#fff\" stroke-opacity=\".3\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>\n<ellipse cx=\"70\" cy=\"50\" rx=\"56\" ry=\"10\" fill=\"url(#fc)\"/><ellipse cx=\"70\" cy=\"50\" rx=\"50\" ry=\"7\" fill=\"#c2410c\" opacity=\".35\"/>\n<path d=\"M30 49c4-10 10-10 13 0s9 10 13 0 9-10 13 0 9 10 13 0 9-10 13 0\" stroke=\"url(#fb)\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/>\n<circle cx=\"52\" cy=\"44\" r=\"7\" fill=\"#ff6b6b\"/><circle cx=\"52\" cy=\"44\" r=\"3\" fill=\"#ffd0d0\"/><path d=\"M80 40c6-6 14-4 16 2-6 4-12 4-16-2z\" fill=\"#3ccf6b\"/><ellipse cx=\"66\" cy=\"42\" rx=\"8\" ry=\"5\" fill=\"#fff8e7\"/><circle cx=\"66\" cy=\"42\" r=\"3\" fill=\"#ffc43d\"/>\n<path d=\"M92 4L74 44M108 8L82 46\" stroke=\"#e9d6b4\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M92 4L84 22M108 8L98 26\" stroke=\"#c99b5e\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n<path d=\"M44 26c-4-6 4-10 0-16M58 24c-4-6 4-10 0-16\" stroke=\"#fff\" stroke-opacity=\".5\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M122 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#fff\" opacity=\".85\"/></svg>", "เดินทาง": "<svg viewBox=\"0 0 140 100\" width=\"140\" height=\"100\"><defs><linearGradient id=\"ba\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6aa8ff\"/><stop offset=\"1\" stop-color=\"#2f6bea\"/></linearGradient><linearGradient id=\"bb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#e4f3ff\"/><stop offset=\"1\" stop-color=\"#9cc9ff\"/></linearGradient></defs>\n<ellipse cx=\"70\" cy=\"94\" rx=\"54\" ry=\"6\" fill=\"#000\" opacity=\".3\"/><path d=\"M6 84h128\" stroke=\"#3a4570\" stroke-width=\"3\" stroke-dasharray=\"10 8\" stroke-linecap=\"round\"/>\n<path d=\"M22 26q0-14 14-14h68q14 0 14 14v46H22z\" fill=\"url(#ba)\"/><path d=\"M22 60h96v12H22z\" fill=\"#1f4fc4\"/>\n<rect x=\"30\" y=\"22\" width=\"36\" height=\"26\" rx=\"6\" fill=\"url(#bb)\"/><rect x=\"74\" y=\"22\" width=\"36\" height=\"26\" rx=\"6\" fill=\"url(#bb)\"/><path d=\"M36 26l10 18M80 26l10 18\" stroke=\"#fff\" stroke-width=\"4\" opacity=\".6\"/>\n<rect x=\"28\" y=\"62\" width=\"14\" height=\"7\" rx=\"3.5\" fill=\"#ffe08a\"/><rect x=\"98\" y=\"62\" width=\"14\" height=\"7\" rx=\"3.5\" fill=\"#ff8a8a\"/><rect x=\"60\" y=\"12\" width=\"20\" height=\"5\" rx=\"2.5\" fill=\"#ffd166\"/>\n<circle cx=\"42\" cy=\"78\" r=\"11\" fill=\"#1a2040\"/><circle cx=\"98\" cy=\"78\" r=\"11\" fill=\"#1a2040\"/><circle cx=\"42\" cy=\"78\" r=\"4.5\" fill=\"#c9cfe2\"/><circle cx=\"98\" cy=\"78\" r=\"4.5\" fill=\"#c9cfe2\"/>\n<path d=\"M28 34q0-14 12-16\" stroke=\"#fff\" stroke-opacity=\".45\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M126 13l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#fff\" opacity=\".85\"/></svg>", "ออม": "<svg viewBox=\"0 0 140 100\" width=\"140\" height=\"100\"><defs><linearGradient id=\"pa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb3d6\"/><stop offset=\"1\" stop-color=\"#ff6fae\"/></linearGradient><linearGradient id=\"pc\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffe58a\"/><stop offset=\"1\" stop-color=\"#f5b400\"/></linearGradient></defs>\n<ellipse cx=\"68\" cy=\"94\" rx=\"46\" ry=\"6\" fill=\"#000\" opacity=\".3\"/>\n<path d=\"M42 82v8M86 82v8M54 84v8M76 84v8\" stroke=\"#e85a99\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n<ellipse cx=\"66\" cy=\"58\" rx=\"44\" ry=\"32\" fill=\"url(#pa)\"/><path d=\"M36 30l-4-12 14 8z\" fill=\"#ff8fc0\"/><ellipse cx=\"104\" cy=\"58\" rx=\"12\" ry=\"10\" fill=\"#ffc2dd\"/><circle cx=\"101\" cy=\"56\" r=\"2.3\" fill=\"#7a2a50\"/><circle cx=\"107\" cy=\"56\" r=\"2.3\" fill=\"#7a2a50\"/>\n<circle cx=\"82\" cy=\"46\" r=\"4\" fill=\"#3a1028\"/><circle cx=\"83\" cy=\"45\" r=\"1.3\" fill=\"#fff\"/><path d=\"M34 52q-2 16 12 26\" stroke=\"#fff\" stroke-opacity=\".4\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/>\n<rect x=\"54\" y=\"27\" width=\"24\" height=\"5\" rx=\"2.5\" fill=\"#7a2a50\"/><path d=\"M22 60q-12 4-6 14\" stroke=\"#ff8fc0\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/>\n<circle cx=\"66\" cy=\"12\" r=\"11\" fill=\"url(#pc)\" stroke=\"#d89a00\" stroke-width=\"2.5\"/><text x=\"66\" y=\"17\" font-size=\"13\" font-weight=\"800\" text-anchor=\"middle\" fill=\"#a86f00\" font-family=\"system-ui\">฿</text>\n<circle cx=\"96\" cy=\"20\" r=\"7\" fill=\"url(#pc)\" stroke=\"#d89a00\" stroke-width=\"2\"/><path d=\"M118 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#fff\" opacity=\".85\"/><path d=\"M30 9l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#fff\" opacity=\".85\"/></svg>", "หนี้": "<svg viewBox=\"0 0 140 100\" width=\"140\" height=\"100\"><defs><linearGradient id=\"ca\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#b39bff\"/><stop offset=\"1\" stop-color=\"#7b5cff\"/></linearGradient><linearGradient id=\"cb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7d6bff\"/><stop offset=\"1\" stop-color=\"#4d3bd6\"/></linearGradient><linearGradient id=\"cg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5be38a\"/><stop offset=\"1\" stop-color=\"#1fb455\"/></linearGradient></defs>\n<ellipse cx=\"66\" cy=\"94\" rx=\"48\" ry=\"6\" fill=\"#000\" opacity=\".3\"/>\n<rect x=\"18\" y=\"22\" width=\"84\" height=\"54\" rx=\"10\" fill=\"url(#ca)\" transform=\"rotate(-10 60 49)\"/>\n<rect x=\"26\" y=\"30\" width=\"84\" height=\"54\" rx=\"10\" fill=\"url(#cb)\"/><rect x=\"26\" y=\"42\" width=\"84\" height=\"10\" fill=\"#241c6b\"/><rect x=\"36\" y=\"60\" width=\"16\" height=\"12\" rx=\"3\" fill=\"#ffd166\"/><path d=\"M36 66h16M44 60v12\" stroke=\"#c9961a\" stroke-width=\"1.5\"/>\n<rect x=\"60\" y=\"64\" width=\"34\" height=\"5\" rx=\"2.5\" fill=\"#c9c2ff\" opacity=\".8\"/><path d=\"M32 36q20-4 40 0\" stroke=\"#fff\" stroke-opacity=\".35\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>\n<circle cx=\"106\" cy=\"28\" r=\"20\" fill=\"url(#cg)\" stroke=\"#0c1a12\" stroke-opacity=\".2\" stroke-width=\"2\"/><path d=\"M96 28l7 7 12-13\" stroke=\"#fff\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M128 51l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#fff\" opacity=\".85\"/><path d=\"M14 9l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#fff\" opacity=\".85\"/></svg>"};
+const APPV="v59";   // keep equal to VERSION in sw.js
 const XIN="โอนเข้าออม",XOUT="ถอนจากออม",isX=t=>t.cat===XIN||t.cat===XOUT;   // moves between the spending and savings accounts
 const allX=()=>[...TX.entries()].map(([id,v])=>({id,...v}));
 const all=()=>allX().filter(t=>!isX(t));   // every total ignores transfers
@@ -1024,6 +1040,19 @@ function mark(id,i){
 const ro=(when,items)=>'<div class="when">'+esc(when)+'</div>'+items.map(([name,col,val,dash])=>'<span><i'+(dash?' class="dash"':' style="background:'+col+'"')+'></i>'+esc(name)+' <b class="num">'+val+'</b></span>').join("");
 
 /* ---------- today view ---------- */
+function drawPots(y,m,mt){
+  const fp=planFor(y,m),bud=fp.budgets||{},sp={};for(const t of mt)if(t.type==="out")sp[t.cat]=(sp[t.cat]||0)+t.amount;
+  const art=c=>ILLUS[c]||'<span class="gi" style="background:linear-gradient(160deg,color-mix(in srgb,'+ccol(c,"out")+' 70%,#fff),'+ccol(c,"out")+')">'+icon(c)+'</span>';
+  const cats=Object.keys(bud).filter(c=>(+bud[c]||0)>0&&!isDebtish(c)).sort((a,b)=>(+bud[b])-(+bud[a]));
+  let h=cats.map(c=>{const B=+bud[c],L=B-(sp[c]||0),pc=Math.max(0,Math.min(100,L/B*100));
+    return '<button type="button" class="pot" data-pc="'+esc(c)+'"><div class="ill">'+art(c)+'</div><div class="pn">'+esc(c)+'</div><div class="pv">'+(L>=0?"เหลือ "+fmt(L):"เกิน "+fmt(-L))+'</div><div class="ps">จาก '+fmt(B)+'</div><div class="pb"><i class="'+(pc<20?"low":"")+'" style="width:'+pc+'%"></i></div></button>'}).join("");
+  const op=PLAN.opening;if(op&&op.date)h+='<button type="button" class="pot" data-pgo="year"><div class="ill">'+ILLUS["ออม"]+'</div><div class="pn">บัญชีออม</div><div class="pv">'+fmt(saveBal())+'</div><div class="ps">'+(PLAN.goalName&&+PLAN.goal>0?"เป้า "+esc(PLAN.goalName)+" "+Math.round(saveBal()/PLAN.goal*100)+"%":"แตะดูสรุป")+'</div></button>';
+  const ds=debtsOf(PLAN).filter(c=>(+bud[c]||+fp.due[c]||0)>0);
+  if(ds.length){const pre=preStart(y,m),left=pre?0:ds.reduce((a,c)=>a+Math.max(0,(+bud[c]||+fp.due[c]||0)-(sp[c]||0)),0),done=pre?ds.length:ds.filter(c=>(sp[c]||0)>=(+bud[c]||+fp.due[c]||0)).length;
+    const nx=ds.map(c=>dueOf(c,y,m,sp[c]||0)).filter(Boolean).sort((a,b)=>a.d-b.d)[0];
+    h+='<button type="button" class="pot" data-pgo="debt"><div class="ill">'+ILLUS["หนี้"]+'</div><div class="pn">หนี้รอบนี้</div><div class="pv">'+(left<=0?"ครบ "+done+"/"+ds.length:"เหลือ "+fmt(left))+'</div><div class="ps">'+(nx?dueTxt(nx):done+"/"+ds.length+" รายการ")+'</div></button>'}
+  $("pots").innerHTML=h;
+}
 function renderToday(){
   try{drawQk();drawRecToday()}catch(e){console.error(e)}
   const now=new Date(),today=ymd(now),CY=cycOf(now),y=CY.y,m=CY.m,D=CY.D,dnum=CY.days.indexOf(today)+1;
@@ -1060,11 +1089,12 @@ function renderToday(){
     setNum("h-big",spentToday,baht);$("h-big").classList.remove("neg");
     $("h-note").innerHTML='ตั้งงบที่แท็บ <b>แผน</b> เพื่อให้แอปคำนวณว่าแต่ละวันใช้ได้เท่าไร';
   }
+  try{drawPots(y,m,mt)}catch(e){console.error(e)}
   {/* real money only; the plan sits below it, labelled */
    const inM=sum(mt,"in"),lf=inM-spentMonth,pI=+planFor(y,m).income||0;
    $("r-mon").textContent=CD()===1?MONF[m]+" "+be(y):cycRange(CY);$("r-ttl").textContent=CD()===1?"เงินจริงเดือนนี้":"เงินจริงรอบนี้";
    {const op=PLAN.opening,el=$("r-bank");if(op&&op.date&&op.amount!=null&&op.amount!==""){const L=all().filter(t=>t.date>=op.date&&t.date<=today),now2=(+op.amount)+sum(L,"in")-sum(L,"out");
-     el.hidden=false;const sv=saveBal(),sp=now2-sv;el.innerHTML='<span>บัญชีใช้ ≈</span><b class="num"'+(sp<0?' style="color:var(--red)"':'')+'>'+fmt(sp)+'</b><small>บัญชีออม '+fmt(sv)+' · รวม '+fmt(now2)+'</small>'}else el.hidden=true}
+     el.hidden=false;const sv=saveBal(),sp=now2-sv;$("h-spend").textContent="บัญชีใช้ "+fmt(sp);el.innerHTML='<span>บัญชีใช้ ≈</span><b class="num"'+(sp<0?' style="color:var(--red)"':'')+'>'+fmt(sp)+'</b><small>บัญชีออม '+fmt(sv)+' · รวม '+fmt(now2)+'</small>'}else el.hidden=true}
    setNum("r-in",inM,fmt);setNum("r-out",spentMonth,fmt);setNum("r-left",lf,fmt);$("r-left").style.color=lf<0?"var(--red)":"";
    const parts=[];
    if(B>0){const bl=B-spentMonth;parts.push("แผน: งบใช้จ่าย <b>"+fmt(B)+"</b> · "+(bl>=0?"ใช้ได้อีก <b>"+fmt(bl)+"</b>":'<b style="color:var(--red)">เกินงบ '+fmt(-bl)+"</b>"));
@@ -1505,6 +1535,9 @@ function drawQk(){
 }
 function quickSave(x,date){const id=newId();putTx(id,{type:x.type||"out",amount:x.amount,cat:x.cat,date:date||ymd(new Date()),note:x.note||"",ts:Date.now()});buzz();
   toast("บันทึก "+(x.note||x.cat)+" "+fmt(x.amount)+" บาท",()=>delTx(id))}
+$("h-acts").addEventListener("click",e=>{const b=e.target.closest("[data-ha]");if(!b)return;const k=b.dataset.ha;openSheet(null,ymd(new Date()));setType(k==="in"?"in":"out");if(k==="x")shCat=XIN;drawCats();drawQuick();snap()});
+$("pots").addEventListener("click",e=>{const b=e.target.closest(".pot");if(!b)return;if(b.dataset.pgo==="year")return go("year");if(b.dataset.pgo==="debt"){const d=$("debt-ttl");return d&&d.scrollIntoView({behavior:"smooth",block:"start"})}
+  openSheet(null,ymd(new Date()));setType("out");shCat=b.dataset.pc;drawCats();drawQuick();snap();setTimeout(()=>{const o=document.querySelector("#sh-cats .on");if(o)o.scrollIntoView({inline:"center",block:"nearest"})},60)});
 $("h-note").addEventListener("click",()=>$("h-note").classList.toggle("show"));
 $("qk-cats").addEventListener("click",e=>{const b=e.target.closest("[data-qc]");if(!b)return;openSheet(null,ymd(new Date()));setType("out");shCat=b.dataset.qc;drawCats();drawQuick();snap();
   setTimeout(()=>{const o=document.querySelector("#sh-cats .on");if(o)o.scrollIntoView({inline:"center",block:"nearest"})},60)});
@@ -1642,9 +1675,10 @@ document.addEventListener("visibilitychange",()=>{
 
 /* ---------- themes ---------- */
 const THEMES=[["aurora","ออโรร่า","linear-gradient(135deg,#8f7bff,#4fd1c5)"],["graphite","กราไฟต์","linear-gradient(135deg,#17191b 55%,#c6f432 55%)"],["sand","แซนด์","linear-gradient(135deg,#f4eee3 55%,#55764f 55%)"],["ocean","โอเชียน","linear-gradient(135deg,#4cc3ff,#1d4ed8)"],
-["blue","ฟ้า iOS","#007aff"],["mint","มิ้นต์","#00a37a"],["sunset","ซันเซ็ต","#f2552c"],["lavender","ลาเวนเดอร์","#7a5af5"],["midnight","มิดไนต์","linear-gradient(135deg,#0a0f1f 50%,#6c9dff 50%)"]];
+["blue","ฟ้า iOS","#007aff"],["mint","มิ้นต์","#00a37a"],["sunset","ซันเซ็ต","#f2552c"],["lavender","ลาเวนเดอร์","#7a5af5"],["midnight","มิดไนต์","linear-gradient(135deg,#0a0f1f 50%,#6c9dff 50%)"],["coral","คอรัล","linear-gradient(135deg,#f4f4f6 50%,#ff4f40 50%)"]];
 function applyTheme(t){if(!THEMES.some(x=>x[0]===t))t="blue";if(t==="blue")document.documentElement.removeAttribute("data-pal");else document.documentElement.setAttribute("data-pal",t);
   $("themes").innerHTML=THEMES.map(([k,n,c])=>'<button type="button" data-th="'+k+'" class="'+(k===t?"on":"")+'" aria-pressed="'+(k===t)+'"><i style="background:'+c+'"></i>'+n+'</button>').join("")}
+if(!CFG.coralSet){CFG.coralSet=1;CFG.theme="coral";try{saveCfg()}catch(e){}}   // UP picked coral (2026-12-29); one time only
 applyTheme(CFG.theme);
 $("themes").addEventListener("click",e=>{const b=e.target.closest("button[data-th]");if(!b)return;CFG.theme=b.dataset.th;saveCfg();applyTheme(CFG.theme);renderAll()});
 
